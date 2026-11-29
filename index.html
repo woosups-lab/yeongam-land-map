@@ -36,20 +36,30 @@
   #abar{border:1px solid #1a5fb4;border-radius:6px;padding:8px;margin:0 0 10px;background:#eef4ff;display:none}
   body.admin #abar{display:block}
   #abar input[type=password],#abar input[type=text]{width:100%;box-sizing:border-box;margin:3px 0}
-  body.viewer .adm{display:none!important}
+  body.viewer .adm,body.preview .adm{display:none!important}
+  body.preview #abar{display:none!important}
+  #pvbar{display:none;position:fixed;top:10px;right:60px;z-index:50;background:#fff7d6;border:1px solid #e0b100;border-radius:6px;padding:6px 10px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+  body.preview #pvbar{display:block}
+  #rolebadge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;vertical-align:2px;margin-left:6px;color:#fff;background:#666}
+  #rolebadge.a{background:#1a5fb4} #rolebadge.v{background:#2e7d32}
+  .rolesel{display:flex;gap:14px;margin:10px 0 2px;font-size:14px}
 </style>
 </head>
 <body>
 <div id="login"><div class="box">
   <h2>영암 삼호·미암 염해간척지 지번 지도</h2>
   <div class="small">비밀번호를 입력하세요. 비밀번호에 따라 관리자 또는 일반 화면이 열립니다.</div>
+  <div class="rolesel">
+    <label><input type="radio" name="role" value="viewer" checked> 일반 사용자</label>
+    <label><input type="radio" name="role" value="admin"> 관리자</label>
+  </div>
   <input type="password" id="pw" autocomplete="current-password" placeholder="비밀번호">
   <label class="small"><input type="checkbox" id="pwkeep" checked> 이 탭에서는 다시 묻지 않기</label>
   <button class="primary" id="pwgo">열기</button>
   <div id="pwmsg" class="small" style="margin-top:8px"></div>
 </div></div>
 <div id="side">
-  <h1>영암 삼호·미암 염해간척지 지번 지도</h1>
+  <h1>영암 삼호·미암 염해간척지 지번 지도 <span id="rolebadge"></span></h1>
   <div class="small" id="src" style="margin-bottom:8px"></div>
 
   <div id="abar">
@@ -60,6 +70,7 @@
     <label class="small"><input type="checkbox" id="tokkeep"> 이 컴퓨터에 토큰 기억</label>
     <button class="primary" id="gsave">GitHub에 저장</button>
     <button id="chpw">비밀번호 변경</button>
+    <button id="pvon">일반 사용자 화면으로 보기</button>
     <button id="logout">로그아웃</button>
     <div id="smsg" class="small"></div>
   </div>
@@ -188,6 +199,7 @@
   <fieldset><legend>허가신청 범위 요약 (현재 엑셀 기준)</legend><div id="sum"></div></fieldset>
   <fieldset><legend>표시 중 집계</legend><div id="stat"></div></fieldset>
 </div>
+<div id="pvbar"><b>일반 사용자 화면 미리보기</b> <button id="pvoff">관리자 화면으로 돌아가기</button></div>
 <div id="map"><div id="pop" style="display:none"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/ol@9.2.4/dist/ol.js"></script>
@@ -448,7 +460,7 @@ const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
 
 // ---- 상태 (로그인 후 암호화 파일에서 채워집니다)
-let ROLE='',CFG={key:'',dom:''},VPW='',loadedSha=null,dirty=false,saving=false,saveTimer=null;
+let PREVIEW=false,ROLE='',CFG={key:'',dom:''},VPW='',loadedSha=null,dirty=false,saving=false,saveTimer=null;
 let geo={},failed=[];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 let HIST={v0:[],versions:[{label:'(데이터 없음)',note:'',recv:'',savedAt:'',delta:null}]};
@@ -486,7 +498,7 @@ const vsrc=new ol.source.Vector();
 const styleCache={};
 function visible(r){
   if(!document.querySelector('.fs[value="'+r.s+'"]').checked)return false;
-  if($('onlychg').checked&&!chgKeys.has(r.key))return false;
+  if(!PREVIEW&&$('onlychg').checked&&!chgKeys.has(r.key))return false;
   if(selOwner&&ownerMode==='only'&&ownerOf(r)!==selOwner)return false;
   const fp=$('fp').value,g=grp(r);
   if(fp==='N'&&!inN(r))return false;
@@ -511,7 +523,7 @@ function styleFor(f){
   if(dotHidden(r))return null;
   if(selOwner&&ownerMode==='dim'&&!isSel)return dimStyle;
   const fill=colorMode==='owner'?(ownerColor[ownerOf(r)]||'#9aa0a6'):SC[r.s];
-  const ch=chgKeys.has(r.key),k=fill+'|'+grp(r)+'|'+ch+'|'+isSel;
+  const ch=!PREVIEW&&chgKeys.has(r.key),k=fill+'|'+grp(r)+'|'+ch+'|'+isSel;
   if(!styleCache[k]){
     const rad=isSel?8:6;
     const main=new ol.style.Style({zIndex:2,image:new ol.style.Circle({radius:rad,fill:new ol.style.Fill({color:fill}),stroke:new ol.style.Stroke({color:BC[grp(r)],width:grp(r)==='none'?1:2.5})})});
@@ -532,7 +544,7 @@ function polyStyle(f){
   const isSel=!!selOwner&&ownerOf(r)===selOwner;
   if(selOwner&&ownerMode==='dim'&&!isSel)return polyDim;
   const fill=colorMode==='owner'?(ownerColor[ownerOf(r)]||'#9aa0a6'):SC[r.s];
-  const ch=chgKeys.has(r.key),cg=$('cshow').checked?cgOf[r.key]:null,k='p|'+fill+'|'+grp(r)+'|'+ch+'|'+isSel+'|'+(cg?cg.col:'');
+  const ch=!PREVIEW&&chgKeys.has(r.key),cg=(!PREVIEW&&$('cshow').checked)?cgOf[r.key]:null,k='p|'+fill+'|'+grp(r)+'|'+ch+'|'+isSel+'|'+(cg?cg.col:'');
   if(!styleCache[k]){
     const main=new ol.style.Style({zIndex:2,fill:new ol.style.Fill({color:hexA(fill,isSel?0.8:0.6)}),stroke:new ol.style.Stroke({color:BC[grp(r)],width:grp(r)==='none'?1:2.5})});
     const L=[main];
@@ -1156,7 +1168,7 @@ map.on('singleclick',e=>{
   const ph=parcelHistory(HIST.versions,r.key);
   pop.innerHTML='<b>'+r.e+' '+r.r+' '+r.j+'</b> ('+r.k+')<br>면적 '+r.a.toLocaleString()+'㎡ ('+py(r).toLocaleString()+'평)<br>소유주 '+(r.o||'-')+'<br>계약 <b>'+ST[r.s]+'</b>'+(r.dt?' ('+r.dt+')':'')+'<br>'+
     (r.d?'<span class="tag">'+r.d+'단지</span>':'')+(r.b?'<span class="tag">EBL#'+r.b+'</span>':'')+(!r.d&&!r.b?'<span class="tag">허가신청 범위 밖</span>':'')+
-    (ROLE!=='admin'?'':ph.length?'<hr style="margin:4px 0"><b>변경 이력</b><br>'+ph.slice(-8).map(h=>'v'+h.v+' '+h.recv+': '+h.text).join('<br>'):'<br><span class="small">변경 이력 없음</span>');
+    ((ROLE!=='admin'||PREVIEW)?'':ph.length?'<hr style="margin:4px 0"><b>변경 이력</b><br>'+ph.slice(-8).map(h=>'v'+h.v+' '+h.recv+': '+h.text).join('<br>'):'<br><span class="small">변경 이력 없음</span>');
   if(cgOf[r.key]){const g=cgOf[r.key];pop.innerHTML+='<hr style="margin:4px 0"><b style="color:'+g.col+'">연접'+g.id+'</b> '+g.n+'필지 · '+Math.round(g.a).toLocaleString()+'㎡ ('+(g.a/1e4).toFixed(2)+'ha, '+g.mw.toFixed(2)+'MW)'}
   pop.innerHTML+='<br><a href="#" id="popown">이 토지주 필지만 보기</a>';
   const pa=pop.querySelector('#popown');if(pa)pa.onclick=ev=>{ev.preventDefault();$('omode').value='only';ownerMode='only';selectOwner(ownerOf(r),true)};
@@ -1192,11 +1204,10 @@ async function fetchEnvelope(fresh){
   }
   return {env:JSON.parse(new TextDecoder().decode(bytes)),sha:await gitBlobSha(bytes)};
 }
-async function tryLogin(pw){
+async function tryLogin(pw,want){
   const {env,sha}=await fetchEnvelope(false);
-  let role,st;
-  try{st=await vaultDecrypt(env.admin,pw);role='admin'}
-  catch(e){if(!e.bad)throw e;try{st=await vaultDecrypt(env.viewer,pw);role='viewer'}catch(e2){if(e2.bad)return null;throw e2}}
+  let role=want==='admin'?'admin':'viewer',st;
+  try{st=await vaultDecrypt(env[role],pw)}catch(e){if(e.bad)return null;throw e}
   loadedSha=sha;
   if(role==='admin'&&st.tok&&!getTok())ss.set('yam_tok',st.tok);   // 암호화 파일에 보관된 토큰 사용
   if(role==='admin'&&getTok()&&repoInfo()){      // 관리자는 가능하면 GitHub에서 최신본을 직접 받음 (페이지 반영 지연 방지)
@@ -1221,14 +1232,17 @@ function loadState(role,st,pw){
   const pts=DATA.filter(r=>geo[r.key]).map(r=>ol.proj.fromLonLat(geo[r.key]));
   if(pts.length){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);view.fit([Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)],{padding:[40,40,40,40],maxZoom:15})}
   $('login').style.display='none';updateSstat();
+  const rb=$('rolebadge');rb.textContent=role==='admin'?'관리자':'일반 사용자';rb.className=role==='admin'?'a':'v';
 }
-async function doLogin(pw,fromSession){
+async function doLogin(pw,fromSession,roleArg){
+  const role=roleArg||(document.querySelector('input[name=role]:checked')||{}).value||'viewer';
   $('pwmsg').textContent='확인 중…';
   try{
     if(!window.crypto||!crypto.subtle)throw new Error('이 주소에서는 암호화 기능을 쓸 수 없습니다. https:// 또는 localhost 주소로 여세요.');
-    const r=await tryLogin(pw);
+    const r=await tryLogin(pw,role);
     if(!r){$('pwmsg').innerHTML='<span class="bad">비밀번호가 맞지 않습니다.</span>';ss.del('yam_pw');return}
-    if($('pwkeep').checked)ss.set('yam_pw',pw);
+    ls.set('yam_role',role);
+    if($('pwkeep').checked){ss.set('yam_pw',pw);ss.set('yam_role',role)}
     loadState(r.role,r.st,pw);
   }catch(e){$('pwmsg').innerHTML='<span class="bad">'+e.message+'</span>';if(fromSession)ss.del('yam_pw')}
 }
@@ -1265,6 +1279,13 @@ async function saveToGitHub(auto){
   }catch(e){setMsg('<span class="bad">저장 실패: '+e.message+'</span>')}
   finally{saving=false;$('gsave').disabled=false;updateSstat()}
 }
+function setPreview(on){
+  PREVIEW=on;document.body.classList.toggle('preview',on);
+  const rb=$('rolebadge');rb.textContent=on?'일반 사용자 화면 (미리보기)':'관리자';rb.className=on?'v':'a';
+  Object.keys(styleCache).forEach(k=>delete styleCache[k]);
+  refilter();vsrc.changed();psrc.changed();csrc.changed();pop.style.display='none';
+}
+$('pvon').onclick=()=>setPreview(true);$('pvoff').onclick=()=>setPreview(false);
 $('gsave').onclick=()=>saveToGitHub(false);
 $('chpw').onclick=async()=>{
   const a=prompt('새 관리자 비밀번호 (바꾸지 않으려면 비워 두세요, 6자 이상)','');if(a===null)return;
@@ -1277,7 +1298,8 @@ $('chpw').onclick=async()=>{
 };
 $('logout').onclick=()=>{if(dirty&&!confirm('저장되지 않은 변경이 있습니다. 그래도 나갈까요?'))return;dirty=false;ss.del('yam_pw');location.reload()};
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
-if(ss.get('yam_pw'))doLogin(ss.get('yam_pw'),true);
+(()=>{const r=ls.get('yam_role');if(r){const e=document.querySelector('input[name=role][value='+r+']');if(e)e.checked=true}})();
+if(ss.get('yam_pw'))doLogin(ss.get('yam_pw'),true,ss.get('yam_role')||'viewer');
 </script>
 </body>
 </html>
