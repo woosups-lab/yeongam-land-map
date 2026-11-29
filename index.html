@@ -206,11 +206,11 @@
     <label>대상 필지
       <select id="cscope"><option value="1">계약완료만</option><option value="12">계약완료 + 계약예정</option><option value="all">전체 필지</option></select>
     </label>
-    <label>허용 이격(m) <input type="number" id="cgap" value="10" min="0" max="50" step="1" style="width:56px">
+    <label>허용 이격(m) <input type="number" id="cgap" value="50" min="0" max="50" step="1" style="width:56px">
       <span class="small">0 = 경계가 맞닿은 것만. 농로·수로 폭만큼 떨어져 있어도 연접으로 간주</span></label>
-    <label>최소 면적(㎡) <input type="number" id="cmin" value="10000" min="0" step="1000" style="width:80px">
-      <span class="small">연접 그룹 합계가 이 면적 이상일 때만 표시 (염해부지 발전사업허가: 10,000㎡ 이상)</span></label>
-    <label>1MW당 필요 면적(평) <input type="number" id="cppm" value="2300" min="500" step="100" style="width:72px">
+    <label>최소 면적(㎡) <input type="number" id="cmin" value="100000" min="0" step="10000" style="width:80px">
+      <span class="small">연접 그룹 합계가 이 면적 이상일 때만 표시 (기본 100,000㎡ = 10만㎡)</span></label>
+    <label>1MW당 필요 면적(평) <input type="number" id="cppm" value="2000" min="500" step="100" style="width:72px">
       <span class="small">MW 환산 기준. 지도·요약·엑셀의 모든 MW에 적용(저장됨)</span></label>
     <label><input type="checkbox" id="cshow" checked>연접 그룹 굵은 선 + 면적 표시</label>
     <button class="primary" id="crun">연접 분석 실행</button> <button id="cclr">연접 표시 해제</button>
@@ -1232,7 +1232,7 @@ $('csvfile').addEventListener('change',ev=>{
 
 
 // ---- 연접 분석
-function PPM(){const v=+CFG.ppm;return v>=100?v:2300}
+function PPM(){const v=+CFG.ppm;return v>=100?v:2000}
 let cOn=false,cGroups=[],cgOf={};
 const cMin=()=>Math.max(0,+$('cmin').value||0);
 const cShown=()=>cGroups.filter(g=>g.n>=2&&g.a>=cMin());
