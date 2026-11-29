@@ -55,7 +55,8 @@
   <div id="abar">
     <b>관리자</b> <span id="sstat" class="small"></span>
     <input type="text" id="repo" placeholder="GitHub 저장소 (예: woosups-lab/yeongam-land-map)">
-    <input type="password" id="tok" placeholder="GitHub 토큰 (저장 권한용, 본인만 아는 값)" autocomplete="off">
+    <input type="password" id="tok" placeholder="GitHub 토큰 (처음 한 번만 입력)" autocomplete="off">
+    <div class="small">한 번 입력해 저장하면 토큰이 암호화되어 함께 보관됩니다. 다른 컴퓨터에서는 관리자 비밀번호만 입력하면 됩니다.</div>
     <label class="small"><input type="checkbox" id="tokkeep"> 이 컴퓨터에 토큰 기억</label>
     <button class="primary" id="gsave">GitHub에 저장</button>
     <button id="chpw">비밀번호 변경</button>
@@ -1197,6 +1198,7 @@ async function tryLogin(pw){
   try{st=await vaultDecrypt(env.admin,pw);role='admin'}
   catch(e){if(!e.bad)throw e;try{st=await vaultDecrypt(env.viewer,pw);role='viewer'}catch(e2){if(e2.bad)return null;throw e2}}
   loadedSha=sha;
+  if(role==='admin'&&st.tok&&!getTok())ss.set('yam_tok',st.tok);   // 암호화 파일에 보관된 토큰 사용
   if(role==='admin'&&getTok()&&repoInfo()){      // 관리자는 가능하면 GitHub에서 최신본을 직접 받음 (페이지 반영 지연 방지)
     try{const f=await fetchEnvelope(true);if(f.sha!==sha){st=await vaultDecrypt(f.env.admin,pw);loadedSha=f.sha}}catch(e){}
   }
@@ -1208,7 +1210,7 @@ function loadState(role,st,pw){
   if(role==='admin'){
     HIST={v0:withKeys(st.hist.v0),versions:st.hist.versions};DATA=withKeys(st.cur);
     geo=st.geo||{};failed=st.failed||[];polys=st.polys||{};polyFail=st.polyFail||[];CFG=st.cfg||{key:'',dom:''};VPW=st.viewerPw||'';APW=pw;
-    $('repo').value=repoInfo();$('tok').value=getTok();$('tokkeep').checked=!!ls.get('yam_tok');
+    $('repo').value=repoInfo();$('tok').value=getTok();if(st.tok&&!getTok()){ss.set('yam_tok',st.tok);$('tok').value=st.tok}$('tokkeep').checked=!!ls.get('yam_tok');
   }else{
     DATA=withKeys(st.cur);HIST={v0:DATA,versions:[{label:st.label||'현황',note:'',recv:st.asof||'',savedAt:'',delta:null}]};
     geo=st.geo||{};failed=[];polys=st.polys||{};polyFail=[];CFG=st.cfg||{key:'',dom:''};
@@ -1236,7 +1238,7 @@ $('repo').onchange=()=>ls.set('yam_repo',$('repo').value.trim());
 $('tok').onchange=()=>{const v=$('tok').value.trim();ss.set('yam_tok',v);if($('tokkeep').checked)ls.set('yam_tok',v);else ls.del('yam_tok')};
 $('tokkeep').onchange=()=>$('tok').onchange();
 
-const adminState=()=>({v:1,hist:{v0:HIST.v0,versions:HIST.versions},cur:DATA,geo,failed,polys,polyFail,cfg:CFG,viewerPw:VPW,savedAt:new Date().toISOString()});
+const adminState=()=>({v:1,hist:{v0:HIST.v0,versions:HIST.versions},cur:DATA,geo,failed,polys,polyFail,cfg:CFG,viewerPw:VPW,tok:getTok(),savedAt:new Date().toISOString()});
 const viewerState=()=>{const L=HIST.versions[lastIdx()];return {v:1,cur:DATA,geo,polys,cfg:CFG,asof:L.recv,label:L.label,savedAt:new Date().toISOString()}};
 async function saveToGitHub(auto){
   if(saving||ROLE!=='admin')return;
