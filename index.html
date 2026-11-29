@@ -210,7 +210,7 @@
     <div id="svlist" style="max-height:320px;overflow:auto;margin-top:4px"></div>
   </fieldset>
 
-  <fieldset class="adm"><legend>연접 분석 (발전사업허가 신청 단위)</legend>
+  <fieldset><legend>연접 분석 (발전사업허가 신청 단위)</legend>
     <label>대상 필지
       <select id="cscope"><option value="1">계약완료만</option><option value="12">계약완료 + 계약예정</option><option value="all">전체 필지</option></select>
     </label>
@@ -1295,7 +1295,7 @@ function buildCgView(){
     f.set('grp',g);f.set('txt',(g.saved?g.setName+'\n':'')+g.label+' · '+g.n+'필지\n'+Math.round(g.a).toLocaleString()+'㎡ ('+(g.a/1e4).toFixed(2)+'ha)\n'+g.p.toLocaleString()+'평 · '+g.mw.toFixed(2)+'MW');
     fs.push(f);
   };
-  if(ROLE==='admin'&&!PREVIEW)cShown().forEach(g=>{g.members.forEach(k=>cgOf[k]=g);push(g)});
+  cShown().forEach(g=>{g.members.forEach(k=>cgOf[k]=g);push(g)});
   SAVED.forEach((s,i)=>{if(SELSETS.has(s.sid))setGroups(s,SCOL[i%SCOL.length]).forEach(g=>{g.members.forEach(k=>cgOf[k]=g);push(g)})});
   csrc.clear();csrc.addFeatures(fs);
   Object.keys(styleCache).forEach(k=>{if(k[0]==='p')delete styleCache[k]});
@@ -1379,7 +1379,7 @@ function renderContig(nT,nP,quiet){
   const inMulti=multi.reduce((s,g)=>s+g.n,0);
   $('cmsg').innerHTML='대상 '+nT+'필지 중 경계 확보 '+nP+'필지'+(nT>nP?' (<span class="bad">'+(nT-nP)+'필지는 경계가 없어 제외</span>)':'')+
     '<br>연접 그룹 <b>'+multi.length+'개</b> ('+inMulti+'필지, 합계 '+(multi.reduce((s,g)=>s+g.a,0)/1e4).toFixed(2)+'ha) · 기준 '+cMin().toLocaleString()+'㎡ 이상만 표시<br><span class="small">기준 미달 연접 그룹 '+small+'개와 단독 필지 '+single+'개는 제외 · 허용 이격 '+($('cgap').value||0)+'m</span>';
-  $('clist').innerHTML=multi.map(g=>'<div data-g="'+g.id+'" style="padding:3px 0;border-bottom:1px solid #eee;cursor:pointer"><span style="display:inline-block;width:10px;height:10px;background:'+g.col+';margin-right:4px"></span><label><input type="checkbox" class="cvchk" data-id="'+g.id+'"'+(CSEL.has(g.id)?' checked':'')+'></label><b>연접'+g.id+'</b> '+g.loc+' · '+g.n+'필지<br>&nbsp;&nbsp;'+Math.round(g.a).toLocaleString()+'㎡ · '+(g.a/1e4).toFixed(2)+'ha · '+g.p.toLocaleString()+'평 · '+g.mw.toFixed(2)+'MW</div>').join('');
+  $('clist').innerHTML=multi.map(g=>'<div data-g="'+g.id+'" style="padding:3px 0;border-bottom:1px solid #eee;cursor:pointer"><span style="display:inline-block;width:10px;height:10px;background:'+g.col+';margin-right:4px"></span><label class="adm"><input type="checkbox" class="cvchk" data-id="'+g.id+'"'+(CSEL.has(g.id)?' checked':'')+'></label><b>연접'+g.id+'</b> '+g.loc+' · '+g.n+'필지<br>&nbsp;&nbsp;'+Math.round(g.a).toLocaleString()+'㎡ · '+(g.a/1e4).toFixed(2)+'ha · '+g.p.toLocaleString()+'평 · '+g.mw.toFixed(2)+'MW</div>').join('');
   $('clist').querySelectorAll('[data-g]').forEach(d=>d.onclick=ev=>{if(ev.target.tagName==='INPUT')return;zoomGroup(+d.dataset.g)});
   $('clist').querySelectorAll('.cvchk').forEach(c=>c.onchange=()=>{c.checked?CSEL.add(+c.dataset.id):CSEL.delete(+c.dataset.id)});
 
