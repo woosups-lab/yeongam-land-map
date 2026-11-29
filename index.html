@@ -1253,15 +1253,14 @@ $('csvfile').addEventListener('change',ev=>{
 // ---- 연접 분석
 function renderNotes(){
   const box=$('notes');if(!box)return;
-  const rs=DATA.filter(r=>failed.includes(r.key)),ed=canEdit(),memo=(CFG.notes||'').trim();
-  if(!rs.length&&!memo&&!ed){box.style.display='none';return}
+  const rs=DATA.filter(r=>failed.includes(r.key)||!r.r),ed=canEdit(),memo=(CFG.notes||'').trim();
   box.style.display='block';
   let h='<b>⚠ 부지 특이사항</b>';
   if(rs.length){
     h+='<div style="margin-top:3px"><b>주소 불일치로 지도에 표시되지 않는 필지 '+rs.length+'건</b><br><span class="small">엑셀의 소재지·지번으로 지도에서 위치를 찾지 못했습니다. 주소 확인 후 바로잡을 예정입니다.</span></div>';
     h+=rs.map(r=>'<div style="margin-top:2px">• '+esc(r.e)+' '+(r.r?esc(r.r):'<b style="color:#c00">(리 정보 없음)</b>')+' '+esc(r.j)+' · '+esc(r.k)+' · '+r.a.toLocaleString()+'㎡ · '+esc(r.o||'소유주 미상')+' · '+ST[r.s]+'</div>').join('');
   }else{
-    h+='<div class="small" style="margin-top:3px">현재 지도에 표시되지 않는 필지는 없습니다.</div>';
+    h+='<div class="small" style="margin-top:3px">현재 지도에 표시되지 않는 필지는 없습니다. 별도 특이사항도 없습니다.</div>';
   }
   if(ed)h+='<textarea id="notesTxt" rows="3" placeholder="부지 관련 특이사항 메모 (모든 사용자에게 보입니다)" style="width:100%;box-sizing:border-box;margin-top:4px">'+esc(CFG.notes||'')+'</textarea>';
   else if(memo)h+='<div style="white-space:pre-wrap;margin-top:4px;border-top:1px dotted #d9b4b4;padding-top:3px">'+esc(memo)+'</div>';
