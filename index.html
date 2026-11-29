@@ -49,7 +49,7 @@
   fieldset.coll:not(.open){padding-bottom:2px;margin-bottom:6px}
   details.adv{margin:6px 0;border-top:1px dashed #ccc;padding-top:4px} details.adv>summary{cursor:pointer;color:#1a5fb4;font-size:12px}
   #msearch{position:absolute;top:10px;left:50px;z-index:30;background:#fff;border:1px solid #888;border-radius:6px;padding:5px 6px;box-shadow:0 2px 6px rgba(0,0,0,.25);width:280px}
-  #msearch input{width:190px} #amsg{font-size:12px;margin-top:3px;max-width:270px;line-height:1.4}
+  #msearch input{width:190px} #msearch .ext{margin-top:4px} #msearch .ext button{margin-right:4px;font-size:12px;padding:2px 8px} #amsg{font-size:12px;margin-top:3px;max-width:270px;line-height:1.4}
   #opanel{display:none;position:fixed;left:340px;top:0;right:0;height:64vh;background:#fff;border-bottom:2px solid #1a5fb4;z-index:60;flex-direction:column;box-shadow:0 4px 14px rgba(0,0,0,.3)}
   #opanel.show{display:flex}
   #ohead{padding:8px 10px;border-bottom:1px solid #ddd;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -246,7 +246,7 @@
   <div id="ogrid"></div>
   <div id="ofoot"></div>
 </div>
-<div id="map"><div id="msearch"><input type="text" id="aq" placeholder="주소·지번 (예: 망산리 123-4)"> <button id="ago">검색</button><div id="amsg"></div></div><div id="pop" style="display:none"></div></div>
+<div id="map"><div id="msearch"><input type="text" id="aq" placeholder="주소·지번 (예: 망산리 123-4)"> <button id="ago">검색</button><div class="ext"><button id="kmap" title="현재 지도 위치를 카카오맵에서 열기">카카오맵</button><button id="nmap" title="현재 지도 위치를 네이버지도에서 열기">네이버지도</button></div><div id="amsg"></div></div><div id="pop" style="display:none"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/ol@9.2.4/dist/ol.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -1299,8 +1299,9 @@ map.on('singleclick',e=>{
   if(!f){pop.style.display='none';return}
   openPopup(f);
 });
+let lastParcel=null;
 function openPopup(f){
-  const r=f.get('rec');
+  const r=f.get('rec');lastParcel=r;
   const ph=parcelHistory(HIST.versions,r.key);
   pop.innerHTML='<b>'+r.e+' '+r.r+' '+r.j+'</b> ('+r.k+')<br>면적 '+r.a.toLocaleString()+'㎡ ('+py(r).toLocaleString()+'평)<br>소유주 '+(r.o||'-')+'<br>계약 <b>'+ST[r.s]+'</b>'+(r.dt?' ('+r.dt+')':'')+'<br>'+
     (r.d?'<span class="tag">'+r.d+'단지</span>':'')+(r.b?'<span class="tag">EBL#'+r.b+'</span>':'')+(!r.d&&!r.b?'<span class="tag">허가신청 범위 밖</span>':'')+
@@ -1365,6 +1366,20 @@ async function searchAddr(){
   }
   box.innerHTML='<span class="bad">주소를 찾지 못했습니다.</span> 예: 망산리 123-4, 삼호읍 망산리 123-4';
 }
+function extPos(){
+  // 팝업으로 연 필지가 있고 그 팝업이 열려 있으면 그 필지, 아니면 지도 중앙
+  if(lastParcel&&pop.style.display!=='none'&&geo[lastParcel.key]){const g=geo[lastParcel.key];return {lng:g[0],lat:g[1],name:lastParcel.e+' '+(lastParcel.r||'')+' '+lastParcel.j}}
+  const c=ol.proj.toLonLat(view.getCenter());return {lng:c[0],lat:c[1],name:'현재 위치'};
+}
+function openExt(kind){
+  const p=extPos(),z=Math.max(8,Math.min(19,Math.round(view.getZoom()||16)));
+  const url=kind==='kakao'
+    ?'https://map.kakao.com/link/map/'+encodeURIComponent(p.name)+','+p.lat.toFixed(6)+','+p.lng.toFixed(6)
+    :'https://map.naver.com/p?c='+z+','+p.lng.toFixed(6)+','+p.lat.toFixed(6)+',0,0,0,dh';
+  window.open(url,'_blank','noopener');
+  $('amsg').innerHTML='<span class="small">'+(kind==='kakao'?'카카오맵':'네이버지도')+'을 새 탭으로 열었습니다 ('+esc(p.name)+')</span>';
+}
+$('kmap').onclick=()=>openExt('kakao');$('nmap').onclick=()=>openExt('naver');
 $('ago').onclick=searchAddr;
 $('aq').addEventListener('keydown',e=>{if(e.key==='Enter')searchAddr()});
 
