@@ -211,7 +211,7 @@
     <label>최소 면적(㎡) <input type="number" id="cmin" value="10000" min="0" step="1000" style="width:80px">
       <span class="small">연접 그룹 합계가 이 면적 이상일 때만 표시 (염해부지 발전사업허가: 10,000㎡ 이상)</span></label>
     <label><input type="checkbox" id="cshow" checked>연접 그룹 굵은 선 + 면적 표시</label>
-    <button class="primary" id="crun">연접 분석 실행</button>
+    <button class="primary" id="crun">연접 분석 실행</button> <button id="cclr">연접 표시 해제</button>
     <div id="cmsg" class="small">필지 경계를 가져온 뒤 실행하세요</div>
     <div id="clist" style="max-height:220px;overflow:auto;font-size:12px"></div>
     <button class="adm" id="cxls">연접 그룹 엑셀 저장</button>
@@ -1220,7 +1220,12 @@ const clyr=new ol.layer.Vector({source:csrc,zIndex:30,style:f=>{
 map.addLayer(clyr);
 let recOf={};
 function cInScope(r){const s=$('cscope').value;return s==='all'||(s==='1'&&r.s===1)||(s==='12'&&(r.s===1||r.s===2))}
+let cBusy=false;
 function runContig(quiet){
+  if(cBusy)return;cBusy=true;$('crun').disabled=true;$('cmsg').textContent='연접 분석 중… (필지 수에 따라 수십 초 걸릴 수 있습니다)';
+  setTimeout(()=>{try{runContigNow(quiet)}catch(e){$('cmsg').innerHTML='<span class="bad">연접 분석 오류: '+esc(e.message)+'</span>'}finally{cBusy=false;$('crun').disabled=false}},30);
+}
+function runContigNow(quiet){
   cOn=true;recOf={};DATA.forEach(r=>recOf[r.key]=r);
   const tgt=DATA.filter(cInScope),withP=tgt.filter(r=>polys[r.key]);
   const gs=contigGroups(polys,withP.map(r=>r.key),+$('cgap').value||0);
@@ -1261,6 +1266,7 @@ function zoomGroup(id){
   if(b)view.fit(b,{padding:[80,80,80,80],maxZoom:18,duration:400});
 }
 $('crun').onclick=()=>runContig();
+$('cclr').onclick=()=>{cOn=false;cGroups=[];cgOf={};csrc.clear();Object.keys(styleCache).forEach(k=>{if(k[0]==='p')delete styleCache[k]});psrc.changed();csrc.changed();$('clist').innerHTML='';$('cmsg').textContent='연접 표시를 해제했습니다. 다시 보려면 [연접 분석 실행]을 누르세요.'};
 $('cmin').addEventListener('change',()=>{if(cOn)runContig(true)});
 $('cshow').addEventListener('change',()=>{Object.keys(styleCache).forEach(k=>{if(k[0]==='p')delete styleCache[k]});psrc.changed();csrc.changed()});
 $('cxls').onclick=()=>{
