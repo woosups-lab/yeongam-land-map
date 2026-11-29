@@ -42,6 +42,8 @@
   body.preview #pvbar{display:block}
   #rolebadge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;vertical-align:2px;margin-left:6px;color:#fff;background:#666}
   #rolebadge.a{background:#1a5fb4} #rolebadge.v{background:#2e7d32}
+  #swrole{font-size:12px;padding:2px 9px;margin-left:6px;vertical-align:2px;cursor:pointer;border:1px solid #888;border-radius:10px;background:#fff;font-weight:600}
+  #swrole:hover{background:#eef4ff}
   .rolesel{display:flex;gap:14px;margin:10px 0 2px;font-size:14px}
   fieldset.coll>legend{cursor:pointer;user-select:none;font-weight:600;padding:0 6px}
   fieldset.coll>legend::before{content:"▸ ";color:#666} fieldset.coll.open>legend::before{content:"▾ "}
@@ -77,10 +79,11 @@
   <input type="password" id="pw" autocomplete="current-password" placeholder="비밀번호">
   <label class="small"><input type="checkbox" id="pwkeep" checked> 이 탭에서는 다시 묻지 않기</label>
   <button class="primary" id="pwgo">열기</button>
+  <button id="pwcancel" type="button" style="display:none;margin-top:6px">취소</button>
   <div id="pwmsg" class="small" style="margin-top:8px"></div>
 </div></div>
 <div id="side">
-  <h1><span style="display:block;font-size:12px;color:#555;font-weight:600">LS일렉트릭 SE사업부</span>영암 삼호.미암 염해간척지 태양광 사업부지 관리시스템 <span id="rolebadge"></span> <span id="adminTel" class="small"></span></h1>
+  <h1><span style="display:block;font-size:12px;color:#555;font-weight:600">LS일렉트릭 SE사업부</span>영암 삼호.미암 염해간척지 태양광 사업부지 관리시스템 <span id="rolebadge"></span><button id="swrole" type="button"></button> <span id="adminTel" class="small"></span></h1>
   <div id="src" style="margin-bottom:6px;font-size:13px"></div>
   <div id="notes" style="display:none;margin-bottom:8px;border:1px solid #e0b4b4;background:#fff6f6;border-radius:6px;padding:6px 8px;font-size:12px;line-height:1.5"></div>
 
@@ -1574,13 +1577,13 @@ function loadState(role,st,pw){
     DATA=withKeys(st.cur);HIST={v0:DATA,versions:[{label:st.label||'현황',note:'',recv:st.asof||'',savedAt:'',delta:null}]};
     geo=st.geo||{};failed=st.failed||[];polys=st.polys||{};polyFail=[];CFG=st.cfg||{key:'',dom:''};SAVED=normSaved(st.cgs);SELSETS=new Set();VER=st.ver==null?null:st.ver;SAVEDAT=(st.savedAt||'').slice(0,10);
   }
-  document.body.classList.add(role==='admin'?'admin':'viewer');
+  PREVIEW=false;document.body.classList.remove('admin','viewer','preview');document.body.classList.add(role==='admin'?'admin':'viewer');
   $('key').value=CFG.key||'';$('dom').value=CFG.dom||'';$('cppm').value=PPM();$('aphone').value=CFG.phone||'';showTel();
   defaultCmp();applyMap();applyData();renderSaved();
   const pts=DATA.filter(r=>geo[r.key]).map(r=>ol.proj.fromLonLat(geo[r.key]));
   if(pts.length){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);view.fit([Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)],{padding:[40,40,40,40],maxZoom:15})}
-  $('login').style.display='none';updateSstat();
-  const rb=$('rolebadge');rb.textContent=role==='admin'?'관리자':'일반 사용자';rb.className=role==='admin'?'a':'v';
+  $('login').style.display='none';$('pwcancel').style.display='none';updateSstat();
+  const rb=$('rolebadge');rb.textContent=role==='admin'?'관리자':'일반 사용자';rb.className=role==='admin'?'a':'v';updateSwitch();
 }
 async function doLogin(pw,fromSession,roleArg){
   const role=roleArg||(document.querySelector('input[name=role]:checked')||{}).value||'viewer';
@@ -1629,10 +1632,20 @@ async function saveToGitHub(auto){
 }
 function setPreview(on){
   PREVIEW=on;document.body.classList.toggle('preview',on);
-  const rb=$('rolebadge');rb.textContent=on?'일반 사용자 화면 (미리보기)':'관리자';rb.className=on?'v':'a';
+  const rb=$('rolebadge');rb.textContent=on?'일반 사용자 화면 (미리보기)':'관리자';rb.className=on?'v':'a';updateSwitch();
   Object.keys(styleCache).forEach(k=>delete styleCache[k]);
   buildCgView();renderSaved();renderNotes();refilter();vsrc.changed();psrc.changed();csrc.changed();pop.style.display='none';
 }
+function updateSwitch(){
+  const b=$('swrole');if(!b)return;
+  b.textContent=ROLE!=='admin'?'🔑 관리자로 전환':PREVIEW?'↩ 관리자 화면으로':'👁 일반 사용자 화면으로';
+}
+$('swrole').onclick=()=>{
+  if(ROLE==='admin'){setPreview(!PREVIEW);return}
+  const r=document.querySelector('input[name=role][value=admin]');if(r)r.checked=true;
+  $('pw').value='';$('pwmsg').textContent='관리자 비밀번호를 입력하세요.';$('pwcancel').style.display='block';$('login').style.display='flex';$('pw').focus();
+};
+$('pwcancel').onclick=()=>{$('login').style.display='none';$('pwcancel').style.display='none'};
 $('pvon').onclick=()=>setPreview(true);$('pvoff').onclick=()=>setPreview(false);
 $('gsave').onclick=()=>saveToGitHub(false);
 $('chpw').onclick=async()=>{
