@@ -1396,7 +1396,7 @@ function openExt(kind){
   const p=extPos(),z=Math.max(8,Math.min(19,Math.round(view.getZoom()||16)));
   const url=kind==='kakao'
     ?'https://map.kakao.com/link/map/'+encodeURIComponent(p.name)+','+p.lat.toFixed(6)+','+p.lng.toFixed(6)
-    :'https://map.naver.com/p?c='+z+','+p.lng.toFixed(6)+','+p.lat.toFixed(6)+',0,0,0,dh';
+    :'https://map.naver.com/p?c='+(()=>{const m=ol.proj.fromLonLat([p.lng,p.lat]);return m[0].toFixed(2)+','+m[1].toFixed(2)})()+','+z+',0,0,0,dh';
   window.open(url,'_blank','noopener');
   $('amsg').innerHTML='<span class="small">'+(kind==='kakao'?'카카오맵':'네이버지도')+'을 새 탭으로 열었습니다 ('+esc(p.name)+')</span>';
 }
