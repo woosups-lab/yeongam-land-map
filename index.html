@@ -43,6 +43,27 @@
   #rolebadge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;vertical-align:2px;margin-left:6px;color:#fff;background:#666}
   #rolebadge.a{background:#1a5fb4} #rolebadge.v{background:#2e7d32}
   .rolesel{display:flex;gap:14px;margin:10px 0 2px;font-size:14px}
+  fieldset.coll>legend{cursor:pointer;user-select:none;font-weight:600;padding:0 6px}
+  fieldset.coll>legend::before{content:"▸ ";color:#666} fieldset.coll.open>legend::before{content:"▾ "}
+  fieldset.coll:not(.open)>*:not(legend){display:none}
+  fieldset.coll:not(.open){padding-bottom:2px;margin-bottom:6px}
+  details.adv{margin:6px 0;border-top:1px dashed #ccc;padding-top:4px} details.adv>summary{cursor:pointer;color:#1a5fb4;font-size:12px}
+  #msearch{position:absolute;top:10px;left:50px;z-index:30;background:#fff;border:1px solid #888;border-radius:6px;padding:5px 6px;box-shadow:0 2px 6px rgba(0,0,0,.25);width:280px}
+  #msearch input{width:190px} #amsg{font-size:12px;margin-top:3px;max-width:270px;line-height:1.4}
+  #opanel{display:none;position:fixed;left:340px;top:0;right:0;height:64vh;background:#fff;border-bottom:2px solid #1a5fb4;z-index:60;flex-direction:column;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  #opanel.show{display:flex}
+  #ohead{padding:8px 10px;border-bottom:1px solid #ddd;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  #ohead input[type=text]{width:180px}
+  #ogroups{padding:6px 10px;border-bottom:1px solid #eee;max-height:84px;overflow:auto;font-size:12px}
+  .gchip{display:inline-block;border:1px solid #bbb;border-radius:12px;padding:1px 9px;margin:2px 3px 2px 0;cursor:pointer;background:#fafafa}
+  .gchip.on{background:#1a5fb4;color:#fff;border-color:#1a5fb4}
+  #ogrid{flex:1;overflow:auto;padding:8px 10px;display:grid;grid-template-columns:repeat(var(--cols,10),minmax(0,1fr));gap:4px;align-content:start}
+  .oc{border:1px solid #ddd;border-radius:4px;padding:3px 5px;cursor:pointer;font-size:12px;line-height:1.3;overflow:hidden;display:block;background:#fff}
+  .oc b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+  .oc span{display:block;color:#666;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .oc.on{background:#dbe8ff;border-color:#1a5fb4}
+  .oc input{display:none}
+  #ofoot{padding:6px 10px;border-top:1px solid #ddd;font-size:12px;background:#f7f9fc}
 </style>
 </head>
 <body>
@@ -64,24 +85,26 @@
 
   <div id="abar">
     <b>관리자</b> <span id="sstat" class="small"></span>
+    <button class="primary" id="gsave">GitHub에 저장</button>
+    <button id="pvon">일반 사용자 화면으로 보기</button>
+    <button id="logout">로그아웃</button>
+    <details class="adv"><summary>저장 설정 · 비밀번호</summary>
     <input type="text" id="repo" placeholder="GitHub 저장소 (예: woosups-lab/yeongam-land-map)">
     <input type="password" id="tok" placeholder="GitHub 토큰 (처음 한 번만 입력)" autocomplete="off">
     <div class="small">한 번 입력해 저장하면 토큰이 암호화되어 함께 보관됩니다. 다른 컴퓨터에서는 관리자 비밀번호만 입력하면 됩니다.</div>
     <label class="small"><input type="checkbox" id="tokkeep"> 이 컴퓨터에 토큰 기억</label>
-    <button class="primary" id="gsave">GitHub에 저장</button>
     <button id="chpw">비밀번호 변경</button>
-    <button id="pvon">일반 사용자 화면으로 보기</button>
-    <button id="logout">로그아웃</button>
+    </details>
     <div id="smsg" class="small"></div>
   </div>
 
-  <fieldset class="adm"><legend>① 엑셀 불러오기</legend>
+  <fieldset class="adm"><legend>엑셀 불러오기</legend>
     <input type="file" id="xl" accept=".xlsx,.xls">
     <div class="small">파트너사가 수정한 토지 현황 엑셀을 선택하면 직전 버전과 비교해 변경 내용을 보여주고, 확인하면 새 버전으로 이력에 기록합니다. 파일은 이 PC 밖으로 전송되지 않습니다.</div>
     <div id="xmsg" class="small"></div>
   </fieldset>
 
-  <fieldset class="adm"><legend>② 변경 이력</legend>
+  <fieldset class="adm"><legend>변경 이력</legend>
     <div id="vlist"></div>
     <div style="margin-top:6px"><b>비교</b>
       <select id="cmpA" style="width:46%"></select> → <select id="cmpB" style="width:46%"></select>
@@ -92,48 +115,45 @@
     <div id="dlist"></div>
     <button id="copytxt">변경내역 텍스트 복사</button>
     <button id="xlog">변경이력 엑셀 저장</button>
+    <details class="adv"><summary>이력 파일 저장·불러오기, 취소, 초기화</summary>
     <button id="hsave">이력 파일 저장</button>
     <button id="hload">이력 파일 불러오기</button>
     <input type="file" id="hfile" accept=".json" style="display:none">
     <button id="undo">마지막 버전 취소</button>
     <button id="hreset">이력 처음으로 초기화</button>
-    <div class="small">이력은 이 브라우저에 자동 저장됩니다. 브라우저 기록을 지우면 사라질 수 있으니, 업데이트할 때마다 [이력 파일 저장]으로 백업해 두세요.</div>
+    <div class="small">이력은 GitHub에 저장되는 데이터에 함께 보관됩니다. 필요하면 [이력 파일 저장]으로 따로 백업할 수 있습니다.</div>
+      </details>
   </fieldset>
 
-  <fieldset class="adm"><legend>③ 브이월드 설정</legend>
-    <label>인증키 (이 PC 브라우저에만 저장)
-      <input type="password" id="key" placeholder="브이월드 인증키"></label>
-    <label>키에 등록한 서비스 URL(도메인)
-      <input type="text" id="dom" placeholder="예: localhost"></label>
-    <button class="primary" id="apply">지도 적용</button>
-    <div class="small">키는 이 파일 안에 저장되어 있지 않습니다. 발급 시 등록한 서비스 URL과 이 페이지를 여는 주소가 같아야 합니다.</div>
-  </fieldset>
+  
 
-  <fieldset class="adm"><legend>④ 지번 → 좌표 변환</legend>
+  <fieldset class="adm"><legend>좌표·경계 변환</legend>
     <button class="primary" id="geo">변환 시작 / 이어하기</button>
     <button id="stop">중지</button>
-    <button id="diag">연결 진단 (안 될 때 눌러보세요)</button>
-    <button id="flist">변환 실패 필지 보기</button>
-    <div id="fbox" class="small"></div>
-    <div id="dmsg" class="small"></div>
     <div id="prog"><div></div></div>
     <div id="gmsg" class="small">변환 전</div>
-    <button id="csv">좌표 CSV 저장</button>
-    <button id="csvin">좌표 CSV 불러오기</button>
-    <input type="file" id="csvfile" accept=".csv" style="display:none">
-    <button id="reset">변환 결과 초기화</button>
     <div style="margin-top:6px"><b>필지 경계(면 색칠용)</b></div>
     <button class="primary" id="poly">필지 경계 가져오기 / 이어하기</button>
     <div id="pprog"><div></div></div>
     <div id="pmsg" class="small">경계 가져오기 전 — 좌표 변환이 끝난 필지만 대상입니다</div>
+    <details class="adv"><summary>실패 필지 · 파일 저장/불러오기 · 초기화 · 연결 진단</summary>
+    <button id="flist">변환 실패 필지 보기</button>
+    <div id="fbox" class="small"></div>
+    <button id="csv">좌표 CSV 저장</button>
+    <button id="csvin">좌표 CSV 불러오기</button>
+    <input type="file" id="csvfile" accept=".csv" style="display:none">
+    <button id="reset">변환 결과 초기화</button>
     <button id="pdl">경계 파일 저장</button>
     <button id="pin">경계 파일 불러오기</button>
     <input type="file" id="pfile" accept=".json" style="display:none">
     <button id="preset">경계 초기화</button>
+    <button id="diag">연결 진단 (안 될 때 눌러보세요)</button>
+    <div id="dmsg" class="small"></div>
+    </details>
     <div class="small">좌표는 지번(읍면·리·지번)별로 저장되므로, 엑셀을 새로 불러와도 이미 변환한 필지는 다시 변환하지 않고 새 필지만 변환합니다.</div>
   </fieldset>
 
-  <fieldset><legend>⑤ 표시 필터</legend>
+  <fieldset><legend>표시 필터</legend>
     <div><b>계약 상태</b></div>
     <label><input type="checkbox" class="fs" value="1" checked><span class="sw" style="background:#2e9d4a"></span>계약완료</label>
     <label><input type="checkbox" class="fs" value="2" checked><span class="sw" style="background:#f0a020"></span>계약예정</label>
@@ -154,25 +174,24 @@
     <div class="small">테두리: <span style="color:#d0021b">■</span> 두 범위 · <span style="color:#1a5fb4">■</span> EBL만 · <span style="color:#7b2cbf">■</span> 단지만 · <span style="color:#fff;background:#555">■</span> 범위 밖 · <span style="color:#e6b800">●</span> 노란 바탕=변경됨</div>
   </fieldset>
 
-  <fieldset><legend>⑥ 토지주별 보기</legend>
-    <input type="text" id="oin" list="olist" placeholder="토지주 이름 입력 또는 선택">
-    <datalist id="olist"></datalist>
+  <fieldset><legend>토지주별 보기</legend>
+    <button class="primary" id="oopen">토지주 선택 (<span id="ocnt">0</span>명)</button>
     <select id="omode">
       <option value="only">선택한 토지주 필지만 표시</option>
       <option value="dim">선택한 토지주 강조 (나머지는 흐리게)</option>
     </select>
     <label>색상 기준
-      <select id="ocolor"><option value="status">계약 상태 (완료/예정/미계약)</option><option value="owner">토지주별 색상 (면적 상위 12명)</option></select>
+      <select id="ocolor"><option value="status">계약 상태 (완료/예정/미계약)</option><option value="owner">토지주별 색상 (선택한 토지주, 없으면 면적 상위 12명)</option></select>
     </label>
     <button id="ofit">선택 토지주로 이동</button>
     <button id="oclear">선택 해제</button>
     <div id="osum" class="small"></div>
     <div id="olegend" class="small"></div>
     <button class="adm" id="oxls">토지주별 집계 엑셀 저장</button>
-    <div class="small">토지주는 엑셀의 소유주 표기 기준(날짜 표기는 제거)이며, "외 N인"으로 적힌 공유 필지는 그 표기 그대로 하나의 토지주로 묶입니다.</div>
+    <div class="small">토지주는 엑셀의 소유주 표기 기준이며, "외 N인"으로 적힌 공유 필지는 그 표기 그대로 하나의 토지주로 묶입니다. 거주지 그룹은 엑셀 주소의 시도·시군구(영암군은 읍면) 수준입니다.</div>
   </fieldset>
 
-  <fieldset><legend>⑦ 지도 옵션</legend>
+  <fieldset><legend>지도 옵션</legend>
     <label><input type="checkbox" id="lcad" checked>지적도(지번 경계)</label>
     <select id="base"><option value="Satellite">위성</option><option value="Base">일반</option><option value="gray">회색</option></select>
     <label>필지 표시 방식
@@ -183,7 +202,7 @@
     <select id="labz"><option value="zoom">충분히 확대했을 때만 (겹침 방지)</option><option value="all">항상 표시</option></select>
   </fieldset>
 
-  <fieldset class="adm"><legend>⑧ 연접 분석 (발전사업허가 신청 단위)</legend>
+  <fieldset class="adm"><legend>연접 분석 (발전사업허가 신청 단위)</legend>
     <label>대상 필지
       <select id="cscope"><option value="1">계약완료만</option><option value="12">계약완료 + 계약예정</option><option value="all">전체 필지</option></select>
     </label>
@@ -196,11 +215,34 @@
     <button class="adm" id="cxls">연접 그룹 엑셀 저장</button>
   </fieldset>
 
+  <fieldset class="adm"><legend>고급 설정 (브이월드 인증키)</legend>
+    <label>인증키
+      <input type="password" id="key" placeholder="브이월드 인증키"></label>
+    <label>키에 등록한 서비스 URL(도메인)
+      <input type="text" id="dom" placeholder="예: localhost"></label>
+    <button class="primary" id="apply">지도 적용</button>
+    <div class="small">인증키와 서비스 URL은 암호화된 데이터에 함께 저장됩니다. 키를 새로 발급받았거나 사이트 주소가 바뀔 때만 수정하세요.</div>
+  </fieldset>
+
   <fieldset><legend>허가신청 범위 요약 (현재 엑셀 기준)</legend><div id="sum"></div></fieldset>
   <fieldset><legend>표시 중 집계</legend><div id="stat"></div></fieldset>
 </div>
 <div id="pvbar"><b>일반 사용자 화면 미리보기</b> <button id="pvoff">관리자 화면으로 돌아가기</button></div>
-<div id="map"><div id="pop" style="display:none"></div></div>
+<div id="opanel">
+  <div id="ohead">
+    <b>토지주 선택</b>
+    <input type="text" id="osearch" placeholder="이름 검색">
+    <select id="osort"><option value="a">소유 면적 큰 순</option><option value="n">필지 수 많은 순</option><option value="k">이름 순</option></select>
+    <label class="small">열 <select id="ocols"><option>6</option><option>8</option><option selected>10</option><option>12</option></select></label>
+    <button id="ovis">보이는 목록 전체 선택</button>
+    <button id="oall0">선택 해제</button>
+    <button class="primary" id="oclose">닫기</button>
+  </div>
+  <div id="ogroups"></div>
+  <div id="ogrid"></div>
+  <div id="ofoot"></div>
+</div>
+<div id="map"><div id="msearch"><input type="text" id="aq" placeholder="주소·지번 (예: 망산리 123-4)"> <button id="ago">검색</button><div id="amsg"></div></div><div id="pop" style="display:none"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/ol@9.2.4/dist/ol.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -243,6 +285,7 @@ function parseSheet(aoa){
     k:f(x=>x==='지목'),
     a:f(x=>x.startsWith('총면적(㎡')),
     o:f(x=>x==='소유주'),
+    ad:f(x=>x==='주소'),
     done:f(x=>x.includes('계약완료')),
     plan:f(x=>x.includes('계약예정')),
     dt:f(x=>x==='계약일자'),
@@ -272,7 +315,7 @@ function parseSheet(aoa){
     if(seen[key]){seen[key]++;key+='#'+seen[key]}else seen[key]=1;
     rows.push({key,row:i+1,e,r,j,k:col.k>=0?String(x[col.k]==null?'':x[col.k]).trim():'',
       a:isNaN(a)?0:Math.round(a*10)/10,o:col.o>=0?normOwner(x[col.o]):'',
-      s:done?1:(plan?2:0),d:dan,b:ebl,dt:col.dt>=0?fmtDate(x[col.dt]):'',both:(done&&plan)});
+      s:done?1:(plan?2:0),d:dan,b:ebl,dt:col.dt>=0?fmtDate(x[col.dt]):'',g:col.ad>=0?ownerGroup(x[col.ad]):'',both:(done&&plan)});
   }
   return {rows,warn,hr:hr+1};
 }
@@ -450,8 +493,29 @@ async function gitBlobSha(bytes){
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',all))).map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 const b64Bytes=_b64;
+
+// ---- 토지주 거주지 그룹 (주소에서 시도/시군구 수준만 추출)
+function ownerGroup(addr){
+  const s0=String(addr==null?'':addr).trim();
+  if(!s0||!/(^|\s)[가-힣]+(시|군|구|읍|면|동|리)(\s|$|\d|,)/.test(s0))return '주소 없음';
+  const PV=/(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충청북도|충북|충청남도|충남|전북특별자치도|전라북도|전북|전라남도|전남|경상북도|경북|경상남도|경남|제주)/;
+  const SH={'충청북도':'충북','충청남도':'충남','전북특별자치도':'전북','전라북도':'전북','전라남도':'전남','경상북도':'경북','경상남도':'경남'};
+  const JN=['목포','여수','순천','나주','광양','담양','곡성','구례','고흥','보성','화순','장흥','강진','해남','영암','무안','함평','영광','장성','완도','진도','신안'];
+  const GG=/(의왕|수원|성남|용인|안양|부천|화성|평택|고양|안산|시흥|광명|군포|과천|하남|구리|남양주|의정부|파주|김포|오산|이천|안성|양주|여주)시/;
+  const pm=PV.exec(s0),pv=pm?(SH[pm[1]]||pm[1]):'';
+  const toks=s0.split(/[\s,]+/).filter(Boolean);
+  if(/영암/.test(s0)||(!pm&&/(^|\s)(삼호읍|미암면)/.test(s0))){
+    const e=/([가-힣]{2}[읍면])/.exec(s0.slice(Math.max(0,s0.indexOf('영암'))));
+    return e?'영암군 '+({'삽호읍':'삼호읍','미안면':'미암면'}[e[1]]||e[1]):'영암군 기타';
+  }
+  const jn=t=>toks.find(x=>JN.some(c=>x.startsWith(c))&&/(시|군)$/.test(x));
+  if(pv==='전남'||(!pm&&jn()))return jn()?'전남 '+jn():'전남';
+  if(pv)return pv;
+  if(GG.test(s0))return '경기';
+  return '기타 지역';
+}
 // ==PURE-END==
-if(typeof module!=='undefined')module.exports={parseSheet,diffData,normOwner,fmtDate,flagOn,makeDelta,applyDelta,snapshotAt,describeChange,parcelHistory,versionMetrics,buildLogRows,contigGroups,vaultEncrypt,vaultDecrypt,gitBlobSha,b64Bytes};
+if(typeof module!=='undefined')module.exports={parseSheet,diffData,normOwner,fmtDate,flagOn,makeDelta,applyDelta,snapshotAt,describeChange,parcelHistory,versionMetrics,buildLogRows,contigGroups,ownerGroup,vaultEncrypt,vaultDecrypt,gitBlobSha,b64Bytes};
 
 </script>
 <script>
@@ -499,7 +563,7 @@ const styleCache={};
 function visible(r){
   if(!document.querySelector('.fs[value="'+r.s+'"]').checked)return false;
   if(!PREVIEW&&$('onlychg').checked&&!chgKeys.has(r.key))return false;
-  if(selOwner&&ownerMode==='only'&&ownerOf(r)!==selOwner)return false;
+  if(selOwners.size&&ownerMode==='only'&&!selOwners.has(ownerOf(r)))return false;
   const fp=$('fp').value,g=grp(r);
   if(fp==='N'&&!inN(r))return false;
   if(fp==='M'&&!inM(r))return false;
@@ -513,15 +577,15 @@ function visible(r){
   if(q&&!(r.j.includes(q)||(r.o||'').includes(q)))return false;
   return true;
 }
-let selOwner='',ownerMode='only',colorMode='status',ownerColor={};
+let selOwners=new Set(),ownerMode='only',colorMode='status',ownerColor={};
 const ownerOf=r=>r.o||'(소유주 미상)';
 const OPAL=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#42d4f4','#f032e6','#bfef45','#fabed4','#469990','#dcbeff','#9a6324'];
 const dimStyle=new ol.style.Style({image:new ol.style.Circle({radius:4,fill:new ol.style.Fill({color:'rgba(154,160,166,0.35)'})})});
 function styleFor(f){
   const r=f.get('rec');if(!visible(r))return null;
-  const isSel=!!selOwner&&ownerOf(r)===selOwner;
+  const isSel=selOwners.size>0&&selOwners.has(ownerOf(r));
   if(dotHidden(r))return null;
-  if(selOwner&&ownerMode==='dim'&&!isSel)return dimStyle;
+  if(selOwners.size&&ownerMode==='dim'&&!isSel)return dimStyle;
   const fill=colorMode==='owner'?(ownerColor[ownerOf(r)]||'#9aa0a6'):SC[r.s];
   const ch=!PREVIEW&&chgKeys.has(r.key),k=fill+'|'+grp(r)+'|'+ch+'|'+isSel;
   if(!styleCache[k]){
@@ -541,8 +605,8 @@ const polyDim=new ol.style.Style({fill:new ol.style.Fill({color:'rgba(154,160,16
 function polyStyle(f){
   const r=f.get('rec');if(!visible(r))return null;
   if($('shape').value==='dot')return null;
-  const isSel=!!selOwner&&ownerOf(r)===selOwner;
-  if(selOwner&&ownerMode==='dim'&&!isSel)return polyDim;
+  const isSel=selOwners.size>0&&selOwners.has(ownerOf(r));
+  if(selOwners.size&&ownerMode==='dim'&&!isSel)return polyDim;
   const fill=colorMode==='owner'?(ownerColor[ownerOf(r)]||'#9aa0a6'):SC[r.s];
   const ch=!PREVIEW&&chgKeys.has(r.key),cg=(!PREVIEW&&$('cshow').checked)?cgOf[r.key]:null,k='p|'+fill+'|'+grp(r)+'|'+ch+'|'+isSel+'|'+(cg?cg.col:'');
   if(!styleCache[k]){
@@ -559,7 +623,7 @@ const plyr=new ol.layer.Vector({source:psrc,style:polyStyle,zIndex:8});
 map.addLayer(plyr);
 function labelStyle(f){
   const r=f.get('rec');if(!visible(r))return null;
-  if(selOwner&&ownerMode==='dim'&&ownerOf(r)!==selOwner)return null;
+  if(selOwners.size&&ownerMode==='dim'&&!selOwners.has(ownerOf(r)))return null;
   if($('labz').value==='zoom'&&view.getZoom()<15)return null;
   const m=$('labt').value,txt=m==='o'?ownerOf(r):(m==='j'?r.j:ownerOf(r)+'\n'+r.j);
   return new ol.style.Style({text:new ol.style.Text({text:txt,font:'12px "Malgun Gothic",sans-serif',offsetY:-17,fill:new ol.style.Fill({color:'#ffffff'}),stroke:new ol.style.Stroke({color:'#000000',width:3}),overflow:false})});
@@ -609,88 +673,135 @@ document.querySelectorAll('.fs').forEach(e=>e.addEventListener('change',refilter
 $('fq').addEventListener('input',refilter);
 $('onlychg').addEventListener('change',refilter);
 
-// ---- 토지주별 보기
+// ---- 토지주별 보기 (다중 선택 · 거주지 그룹 · 10열 선택 패널)
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+let OSTATS=[],GROUPS=[],gSel=new Set();
 function ownerStats(){
   const m=new Map();
   DATA.forEach(r=>{
     const o=ownerOf(r);let x=m.get(o);
-    if(!x){x={o,n:0,a:0,s0:0,s1:0,s2:0,py:0,ebl:0,dan:0};m.set(o,x)}
+    if(!x){x={o,n:0,a:0,s0:0,s1:0,s2:0,py:0,ebl:0,dan:0,ga:{}};m.set(o,x)}
     x.n++;x.a+=r.a;x['s'+r.s]++;x.py+=py(r);if(r.b)x.ebl++;if(r.d)x.dan++;
+    const g=r.g||'미분류';x.ga[g]=(x.ga[g]||0)+r.a;
   });
+  m.forEach(x=>{x.g=Object.entries(x.ga).sort((p,q)=>q[1]-p[1])[0][0]});
   return [...m.values()].sort((a,b)=>b.a-a.a);
 }
-function refreshOwners(){
-  const st=ownerStats(),dl=$('olist');dl.innerHTML='';
-  st.forEach(x=>{const o=document.createElement('option');o.value=x.o;o.label=x.n+'필지 · '+(x.a/1e4).toFixed(1)+'ha';dl.appendChild(o)});
+function buildOwnerColor(){
   ownerColor={};
-  st.filter(x=>x.o!=='(소유주 미상)').slice(0,12).forEach((x,i)=>{ownerColor[x.o]=OPAL[i]});
-  if(selOwner&&!st.some(x=>x.o===selOwner)){selOwner='';$('oin').value=''}
-  renderOwnerLegend();updateOwnerSummary();
+  const base=OSTATS.filter(x=>x.o!=='(소유주 미상)');
+  const src=selOwners.size?base.filter(x=>selOwners.has(x.o)):base;
+  src.slice(0,12).forEach((x,i)=>{ownerColor[x.o]=OPAL[i]});
 }
+function refreshOwners(){
+  OSTATS=ownerStats();
+  const gm=new Map();
+  OSTATS.forEach(x=>{let g=gm.get(x.g);if(!g){g={g:x.g,n:0,a:0,owners:[]};gm.set(x.g,g)}g.n++;g.a+=x.a;g.owners.push(x.o)});
+  GROUPS=[...gm.values()].sort((p,q)=>q.a-p.a);
+  [...selOwners].forEach(o=>{if(!OSTATS.some(x=>x.o===o))selOwners.delete(o)});
+  buildOwnerColor();renderOwnerPanel();renderOwnerLegend();updateOwnerSummary();
+}
+function visibleOwnerList(){
+  const q=$('osearch').value.trim().toLowerCase(),s=$('osort').value;
+  let l=OSTATS.filter(x=>(!gSel.size||gSel.has(x.g))&&(!q||x.o.toLowerCase().includes(q)));
+  if(s==='n')l=l.slice().sort((p,q2)=>q2.n-p.n||q2.a-p.a);
+  else if(s==='k')l=l.slice().sort((p,q2)=>p.o.localeCompare(q2.o,'ko'));
+  return l;
+}
+function renderOwnerPanel(){
+  const noG=OSTATS.length&&OSTATS.every(x=>x.g==='미분류');
+  $('ogroups').innerHTML=(noG?'<span class="small">거주지 정보가 아직 없습니다. 관리자가 주소 열이 있는 엑셀을 한 번 불러오면 그룹이 만들어집니다.</span>':
+    '<span class="small">거주지 그룹(누르면 그 그룹만 목록에 표시):</span> '+GROUPS.map(g=>'<span class="gchip'+(gSel.has(g.g)?' on':'')+'" data-g="'+esc(g.g)+'">'+esc(g.g)+' '+g.n+'명 · '+(g.a/1e4).toFixed(1)+'ha</span>').join(''));
+  $('ogroups').querySelectorAll('.gchip').forEach(c=>c.onclick=()=>{const g=c.getAttribute('data-g');gSel.has(g)?gSel.delete(g):gSel.add(g);renderOwnerPanel()});
+  const l=visibleOwnerList();
+  $('ogrid').style.setProperty('--cols',$('ocols').value);
+  $('ogrid').innerHTML=l.map(x=>'<label class="oc'+(selOwners.has(x.o)?' on':'')+'" data-o="'+esc(x.o)+'" title="'+esc(x.o)+' · '+x.n+'필지 · '+(x.a/1e4).toFixed(2)+'ha · '+esc(x.g)+'"><input type="checkbox"><b>'+esc(x.o)+'</b><span>'+(x.a/1e4).toFixed(1)+'ha · '+x.n+'필지</span></label>').join('')||'<div class="small">조건에 맞는 토지주가 없습니다.</div>';
+  $('ogrid').querySelectorAll('.oc').forEach(c=>c.onclick=ev=>{ev.preventDefault();toggleOwner(c.getAttribute('data-o'),c)});
+  updatePanelFoot();
+}
+function updatePanelFoot(){
+  const st=OSTATS.filter(x=>selOwners.has(x.o));const a=st.reduce((s,x)=>s+x.a,0),n=st.reduce((s,x)=>s+x.n,0);
+  $('ofoot').innerHTML='목록 '+visibleOwnerList().length+'명 / 전체 '+OSTATS.length+'명 · <b>선택 '+selOwners.size+'명</b>'+(selOwners.size?' · '+n+'필지 · '+(a/1e4).toFixed(2)+'ha ('+DATA.filter(r=>selOwners.has(ownerOf(r))).reduce((s,r)=>s+py(r),0).toLocaleString()+'평)':'');
+  $('ocnt').textContent=selOwners.size;
+}
+function toggleOwner(o,el){
+  selOwners.has(o)?selOwners.delete(o):selOwners.add(o);
+  if(el)el.classList.toggle('on',selOwners.has(o));
+  onOwnersChanged(false);
+}
+function onOwnersChanged(fit){
+  buildOwnerColor();Object.keys(styleCache).forEach(k=>delete styleCache[k]);
+  refilter();updateOwnerSummary();renderOwnerLegend();updatePanelFoot();
+  if(fit&&selOwners.size)fitOwner();
+}
+function setOwners(list,fit){selOwners=new Set(list||[]);renderOwnerPanel();onOwnersChanged(fit)}
+const selectOwner=(name,fit)=>setOwners(name?[name]:[],fit);
 function renderOwnerLegend(){
   const box=$('olegend');
   if(colorMode!=='owner'){box.innerHTML='';return}
-  const st=ownerStats().filter(x=>ownerColor[x.o]);
-  box.innerHTML='<b>색상 범례</b><br>'+st.map(x=>'<span class="sw" style="background:'+ownerColor[x.o]+'"></span>'+x.o.replace(/</g,'&lt;')+' ('+x.n+'필지, '+(x.a/1e4).toFixed(1)+'ha)').join('<br>')+'<br><span class="sw" style="background:#9aa0a6"></span>그 외 토지주';
+  const st=OSTATS.filter(x=>ownerColor[x.o]);
+  box.innerHTML='<b>색상 범례</b><br>'+st.map(x=>'<span class="sw" style="background:'+ownerColor[x.o]+'"></span>'+esc(x.o)+' ('+x.n+'필지, '+(x.a/1e4).toFixed(1)+'ha)').join('<br>')+'<br><span class="sw" style="background:#9aa0a6"></span>그 외';
 }
 function updateOwnerSummary(){
   const box=$('osum');
-  if(!selOwner){box.innerHTML='토지주를 선택하면 그 토지주의 필지만(또는 강조해서) 보여주고 현황을 요약합니다.';return}
-  const rs=DATA.filter(r=>ownerOf(r)===selOwner);
-  if(!rs.length){box.innerHTML='해당 토지주의 필지가 없습니다.';return}
+  if(!selOwners.size){box.innerHTML='[토지주 선택]을 눌러 한 명 또는 여러 명(거주지 그룹 포함)을 고르면 그 토지의 면적 등을 요약하고 지도에 표시합니다.';return}
+  const rs=DATA.filter(r=>selOwners.has(ownerOf(r)));
+  if(!rs.length){box.innerHTML='선택한 토지주의 필지가 없습니다.';return}
   const a=rs.reduce((s,r)=>s+r.a,0),p=rs.reduce((s,r)=>s+py(r),0);
-  const c=[0,0,0];rs.forEach(r=>c[r.s]++);
+  const sa={0:0,1:0,2:0},sn={0:0,1:0,2:0};rs.forEach(r=>{sa[r.s]+=r.a;sn[r.s]++});
   const pl=rs.filter(r=>geo[r.key]).length,pb=rs.filter(r=>polys[r.key]).length;
-  let h='<b>'+selOwner.replace(/</g,'&lt;')+'</b><br>'+rs.length+'필지 · '+(a/1e4).toFixed(2)+'ha · '+p.toLocaleString()+'평<br>'+
-    '계약완료 '+c[1]+' · 예정 '+c[2]+' · 미계약 '+c[0]+'<br>'+
+  const ha=x=>(x/1e4).toFixed(2)+'ha';
+  const byR={};rs.forEach(r=>{const k=r.e+' '+(r.r||'');byR[k]=(byR[k]||0)+r.a});
+  const names=[...selOwners];
+  let h='<b>선택 '+names.length+'명</b> · '+rs.length+'필지<br><b>'+Math.round(a).toLocaleString()+'㎡ ('+ha(a)+') · '+p.toLocaleString()+'평 · '+(p/1800).toFixed(2)+'MW</b> <span class="small">(1,800평/MW)</span><br>'+
+    '계약완료 '+sn[1]+'필지 '+ha(sa[1])+' · 예정 '+sn[2]+'필지 '+ha(sa[2])+' · 미계약 '+sn[0]+'필지 '+ha(sa[0])+'<br>'+
     'EBL 범위 '+rs.filter(r=>r.b).length+'필지 · 단지 범위 '+rs.filter(r=>r.d).length+'필지<br>'+
-    '<span class="small">지도 표시 가능(좌표 변환 완료) '+pl+' / '+rs.length+'필지 · 경계 확보 '+pb+'필지</span>'+
-    '<div style="max-height:150px;overflow:auto;margin-top:4px;border-top:1px solid #eee">';
+    '지역별: '+Object.entries(byR).sort((x,y)=>y[1]-x[1]).map(([k,v])=>k+' '+ha(v)).join(' · ')+'<br>'+
+    '<span class="small">지도 표시 가능(좌표 변환 완료) '+pl+' / '+rs.length+'필지 · 경계 확보 '+pb+'필지</span>';
+  if(names.length<=15){
+    h+='<div style="margin-top:4px;border-top:1px solid #eee">'+OSTATS.filter(x=>selOwners.has(x.o)).map(x=>'<div>• '+esc(x.o)+' — '+x.n+'필지 · '+ha(x.a)+' <span class="small">('+esc(x.g)+')</span></div>').join('')+'</div>';
+  }
+  h+='<div style="max-height:150px;overflow:auto;margin-top:4px;border-top:1px solid #eee">';
   rs.slice().sort((x,y)=>(x.e+x.r+x.j).localeCompare(y.e+y.r+y.j,'ko',{numeric:true})).slice(0,200).forEach(r=>{
-    h+='<div style="padding:2px 0;cursor:pointer" data-key="'+r.key.replace(/"/g,'&quot;')+'">'+r.e+' '+(r.r||'')+' '+r.j+' · '+r.a.toLocaleString()+'㎡ · '+ST[r.s]+'</div>';
+    h+='<div style="padding:2px 0;cursor:pointer" data-key="'+esc(r.key)+'">'+r.e+' '+(r.r||'')+' '+r.j+' · '+r.a.toLocaleString()+'㎡ · '+ST[r.s]+(names.length>1?' · '+esc(ownerOf(r)):'')+'</div>';
   });
   h+='</div>';
   box.innerHTML=h;
   box.querySelectorAll('[data-key]').forEach(d=>d.onclick=()=>zoomTo(d.getAttribute('data-key')));
 }
-function selectOwner(name,fit){
-  selOwner=name||'';$('oin').value=selOwner;
-  refilter();updateOwnerSummary();
-  if(selOwner&&fit)fitOwner();
-}
 function fitOwner(){
-  if(!selOwner)return;
-  const pts=DATA.filter(r=>ownerOf(r)===selOwner&&geo[r.key]).map(r=>ol.proj.fromLonLat(geo[r.key]));
+  if(!selOwners.size)return;
+  const pts=DATA.filter(r=>selOwners.has(ownerOf(r))&&geo[r.key]).map(r=>ol.proj.fromLonLat(geo[r.key]));
   if(!pts.length){$('osum').innerHTML+='<br><span class="bad">좌표 변환이 끝난 필지가 없어 이동할 수 없습니다.</span>';return}
   const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
   view.fit([Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)],{padding:[60,60,60,60],maxZoom:17,duration:400});
 }
-$('oin').addEventListener('input',()=>{
-  const v=$('oin').value.trim();
-  if(!v){if(selOwner)selectOwner('',false);return}
-  const hit=ownerStats().find(x=>x.o===v);
-  if(hit)selectOwner(hit.o,true);
-});
+$('oopen').onclick=()=>{$('opanel').classList.toggle('show');renderOwnerPanel()};
+$('oclose').onclick=()=>$('opanel').classList.remove('show');
+$('osearch').addEventListener('input',renderOwnerPanel);
+$('osort').onchange=renderOwnerPanel;$('ocols').onchange=renderOwnerPanel;
+$('ovis').onclick=()=>{visibleOwnerList().forEach(x=>selOwners.add(x.o));renderOwnerPanel();onOwnersChanged(false)};
+$('oall0').onclick=()=>setOwners([],false);
 $('omode').onchange=()=>{ownerMode=$('omode').value;refilter()};
-$('ocolor').onchange=()=>{colorMode=$('ocolor').value;renderOwnerLegend();refilter()};
+$('ocolor').onchange=()=>{colorMode=$('ocolor').value;buildOwnerColor();Object.keys(styleCache).forEach(k=>delete styleCache[k]);renderOwnerLegend();refilter()};
 $('ofit').onclick=fitOwner;
-$('oclear').onclick=()=>selectOwner('',false);
+$('oclear').onclick=()=>setOwners([],false);
 ['lab','labt','labz'].forEach(id=>$(id).addEventListener('change',()=>{llayer.setVisible($('lab').checked);vsrc.changed()}));
 view.on('change:resolution',()=>{if($('lab').checked&&$('labz').value==='zoom')llayer.changed();if($('shape').value==='poly')vlayer.changed()});
 $('shape').addEventListener('change',()=>{vsrc.changed();psrc.changed()});
 $('oxls').onclick=()=>{
   const st=ownerStats(),wb=XLSX.utils.book_new();
-  const head=['토지주','필지수','면적(㎡)','면적(ha)','평','계약완료','계약예정','미계약','EBL 범위 필지','단지 범위 필지','지번 목록'];
+  const head=['토지주','거주지 그룹','필지수','면적(㎡)','면적(ha)','평','계약완료','계약예정','미계약','EBL 범위 필지','단지 범위 필지','지번 목록'];
   const rows=[head];
   st.forEach(x=>{
     const js=DATA.filter(r=>ownerOf(r)===x.o).map(r=>r.e+' '+(r.r||'')+' '+r.j).join(', ');
-    rows.push([x.o,x.n,Math.round(x.a*10)/10,+(x.a/1e4).toFixed(2),x.py,x.s1,x.s2,x.s0,x.ebl,x.dan,js]);
+    rows.push([x.o,x.g,x.n,Math.round(x.a*10)/10,+(x.a/1e4).toFixed(2),x.py,x.s1,x.s2,x.s0,x.ebl,x.dan,js]);
   });
-  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!autofilter']={ref:'A1:K'+rows.length};
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!autofilter']={ref:'A1:L'+rows.length};
   XLSX.utils.book_append_sheet(wb,ws,'토지주별');
-  const pr=[['토지주','읍면','리','지번','지목','면적(㎡)','평','계약상태','계약일자','단지','EBL']];
-  st.forEach(x=>DATA.filter(r=>ownerOf(r)===x.o).forEach(r=>pr.push([x.o,r.e,r.r,r.j,r.k,r.a,py(r),ST[r.s],r.dt,r.d?r.d+'단지':'',r.b?'EBL#'+r.b:''])));
-  const ws2=XLSX.utils.aoa_to_sheet(pr);ws2['!autofilter']={ref:'A1:K'+pr.length};
+  const pr=[['토지주','거주지 그룹','읍면','리','지번','지목','면적(㎡)','평','계약상태','계약일자','단지','EBL']];
+  st.forEach(x=>DATA.filter(r=>ownerOf(r)===x.o).forEach(r=>pr.push([x.o,x.g,r.e,r.r,r.j,r.k,r.a,py(r),ST[r.s],r.dt,r.d?r.d+'단지':'',r.b?'EBL#'+r.b:''])));
+  const ws2=XLSX.utils.aoa_to_sheet(pr);ws2['!autofilter']={ref:'A1:L'+pr.length};
   XLSX.utils.book_append_sheet(wb,ws2,'필지목록(토지주순)');
   XLSX.writeFile(wb,'yeongam_owner_summary_'+today()+'_v'+lastIdx()+'.xlsx');
 };
@@ -755,11 +866,13 @@ $('xl').addEventListener('change',ev=>{
       }
       if(!res){$('xmsg').innerHTML='<span class="bad">읽지 못했습니다: 시트에서 헤더 행을 찾지 못했습니다. 열 제목(소재지, 지번, 총면적, 계약완료 등)이 바뀌었는지 확인하세요.</span>';return}
       const delta=makeDelta(DATA,res.rows);
+      let gch=0;{const gm=new Map(res.rows.map(x=>[x.key,x.g||'']));DATA.forEach(r=>{const g=gm.get(r.key);if(g&&g!==r.g){r.g=g;gch++}})}
+      if(gch){markDirty();refreshOwners()}
       const nchg=delta.added.length+delta.removed.length+delta.changed.length;
       let warn='';
       if(res.warn.length)warn+='\n주의: '+res.warn.join(' / ');
       const both=res.rows.filter(r=>r.both).length;if(both)warn+='\n계약완료·계약예정이 동시에 표시된 필지 '+both+'개 (완료로 처리)';
-      if(!nchg){$('xmsg').innerHTML='<span class="ok">변경 없음</span>: 현재 버전(v'+lastIdx()+')과 같은 내용이라 새 버전으로 기록하지 않았습니다.'+(warn?'<br><span class="bad">'+warn.replace(/\n/g,'<br>')+'</span>':'');return}
+      if(!nchg){$('xmsg').innerHTML='<span class="ok">변경 없음</span>: 현재 버전(v'+lastIdx()+')과 같은 내용이라 새 버전으로 기록하지 않았습니다.'+(gch?'<br>토지주 거주지 그룹 정보 '+gch+'필지를 갱신했습니다.':'')+(warn?'<br><span class="bad">'+warn.replace(/\n/g,'<br>')+'</span>':'');return}
       const stc=delta.changed.filter(c=>c.fields.includes('계약상태')).length;
       const msg='"'+f.name+'" (시트 '+sheetName+', '+res.rows.length.toLocaleString()+'필지)\n\n현재 v'+lastIdx()+' 대비\n· 변경 '+delta.changed.length+'필지 (계약상태 변경 '+stc+'건)\n· 신규 '+delta.added.length+'필지\n· 삭제 '+delta.removed.length+'필지'+warn+'\n\n새 버전(v'+(lastIdx()+1)+')으로 기록할까요?';
       if(!confirm(msg)){$('xmsg').textContent='취소했습니다. 이력에 기록하지 않았습니다.';return}
@@ -1164,6 +1277,9 @@ map.addOverlay(overlay);
 map.on('singleclick',e=>{
   const f=map.forEachFeatureAtPixel(e.pixel,f=>f,{layerFilter:l=>l===vlayer||l===plyr,hitTolerance:4});
   if(!f){pop.style.display='none';return}
+  openPopup(f);
+});
+function openPopup(f){
   const r=f.get('rec');
   const ph=parcelHistory(HIST.versions,r.key);
   pop.innerHTML='<b>'+r.e+' '+r.r+' '+r.j+'</b> ('+r.k+')<br>면적 '+r.a.toLocaleString()+'㎡ ('+py(r).toLocaleString()+'평)<br>소유주 '+(r.o||'-')+'<br>계약 <b>'+ST[r.s]+'</b>'+(r.dt?' ('+r.dt+')':'')+'<br>'+
@@ -1175,8 +1291,62 @@ map.on('singleclick',e=>{
   const g0=f.getGeometry();
   const pos=geo[r.key]?ol.proj.fromLonLat(geo[r.key]):(g0.getCoordinates?g0.getCoordinates():(()=>{const x=g0.getExtent();return [(x[0]+x[2])/2,(x[1]+x[3])/2]})());
   pop.style.display='block';overlay.setPosition(pos);
-});
+}
 applyData();
+
+// ---- 접이식 메뉴: 제목을 눌러 펼치고 접기
+document.querySelectorAll('#side fieldset').forEach(fs=>{
+  fs.classList.add('coll');
+  const lg=fs.querySelector('legend');if(lg)lg.onclick=()=>fs.classList.toggle('open');
+});
+const statFs=$('stat').closest('fieldset');if(statFs)statFs.classList.add('open');
+
+// ---- 주소·지번 검색
+const ssrc=new ol.source.Vector();
+const slyr=new ol.layer.Vector({source:ssrc,zIndex:40,style:new ol.style.Style({image:new ol.style.Circle({radius:9,fill:new ol.style.Fill({color:'rgba(255,0,0,0.25)'}),stroke:new ol.style.Stroke({color:'#ff0000',width:3})})})});
+map.addLayer(slyr);
+function showPopupFor(r){
+  const f=vsrc.getFeatures().find(x=>x.get('rec')&&x.get('rec').key===r.key)||psrc.getFeatures().find(x=>x.get('rec')&&x.get('rec').key===r.key);
+  if(f)openPopup(f);
+}
+function parseQuery(q){
+  const toks=q.replace(/전라남도|전남|영암군/g,' ').split(/[\s,]+/).filter(Boolean);
+  const jb=toks.slice().reverse().find(x=>/^산?\d+(-\d+)?$/.test(x));
+  return {jb,rest:toks.filter(x=>x!==jb)};
+}
+async function searchAddr(){
+  const q=$('aq').value.trim(),box=$('amsg');ssrc.clear();
+  if(!q){box.textContent='';return}
+  const {jb,rest}=parseQuery(q);
+  if(jb){
+    let c=DATA.filter(r=>r.j===jb&&rest.every(w=>(r.e+r.r).includes(w)));
+    if(c.length){
+      const r=c[0];
+      box.innerHTML='<span class="ok">토지 목록에서 찾았습니다</span>: '+esc(r.e+' '+(r.r||'')+' '+r.j)+(c.length>1?' 외 '+(c.length-1)+'건 일치(첫 번째 표시)':'');
+      if(geo[r.key]){view.animate({center:ol.proj.fromLonLat(geo[r.key]),zoom:18,duration:400});setTimeout(()=>showPopupFor(r),450)}
+      else box.innerHTML+='<br>아직 좌표 변환 전입니다.';
+      return;
+    }
+  }
+  if(!CFG.key||!CFG.dom){box.innerHTML='<span class="bad">지도 인증키가 없어 주소 검색을 할 수 없습니다.</span>';return}
+  box.textContent='브이월드에서 검색 중…';
+  const full=/전라남도|전남|서울|경기|광주|부산|대구|인천|대전|울산|세종|강원|충|경상|전북/.test(q)?q:'전라남도 영암군 '+q;
+  for(const type of ['parcel','road']){
+    try{
+      const d=await jsonp('https://api.vworld.kr/req/address?service=address&request=getcoord&version=2.0&crs=epsg:4326&refine=true&simple=false&format=json&type='+type+'&address='+encodeURIComponent(full)+'&key='+encodeURIComponent(CFG.key)+'&domain='+encodeURIComponent(CFG.dom));
+      const r=d&&d.response;
+      if(r&&r.status==='OK'&&r.result&&r.result.point){
+        const p=[parseFloat(r.result.point.x),parseFloat(r.result.point.y)],m=ol.proj.fromLonLat(p);
+        ssrc.addFeature(new ol.Feature(new ol.geom.Point(m)));
+        view.animate({center:m,zoom:18,duration:400});
+        box.innerHTML='<span class="ok">주소를 찾았습니다</span> (토지 목록에는 없는 지번일 수 있습니다)';return;
+      }
+    }catch(e){box.innerHTML='<span class="bad">검색 연결 오류: '+esc(e.message)+'</span>';return}
+  }
+  box.innerHTML='<span class="bad">주소를 찾지 못했습니다.</span> 예: 망산리 123-4, 삼호읍 망산리 123-4';
+}
+$('ago').onclick=searchAddr;
+$('aq').addEventListener('keydown',e=>{if(e.key==='Enter')searchAddr()});
 
 // ================= 로그인 / 암호화 데이터 불러오기 / GitHub 저장 =================
 const DATAFILE='data.enc.json';
