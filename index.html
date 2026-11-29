@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>영암 삼호·미암 염해간척지 지번 지도</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@9.2.4/ol.css">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:13px;color:#222;display:flex;height:100vh}
+  #side{width:340px;flex:none;overflow:auto;padding:12px;border-right:1px solid #ddd;background:#fafafa}
+  #map{flex:1;position:relative}
+  h1{font-size:15px;margin:0 0 8px}
+  fieldset{border:1px solid #ddd;border-radius:6px;margin:0 0 10px;padding:8px;background:#fff}
+  legend{font-weight:600;padding:0 4px}
+  label{display:block;margin:3px 0}
+  input[type=text],input[type=password],select{width:100%;padding:5px;border:1px solid #bbb;border-radius:4px;margin:2px 0}
+  button{padding:6px 10px;border:1px solid #888;background:#fff;border-radius:4px;cursor:pointer;margin:2px 2px 2px 0}
+  button.primary{background:#1a5fb4;color:#fff;border-color:#1a5fb4}
+  .sw{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-2px;margin-right:4px;border:1px solid #555}
+  #prog{height:8px;background:#e5e5e5;border-radius:4px;overflow:hidden;margin:6px 0}
+  #prog>div,#pprog>div{height:100%;width:0;background:#1a5fb4}
+  #pprog{height:8px;background:#e5e5e5;border-radius:4px;overflow:hidden;margin:6px 0}
+  .small{color:#666;font-size:12px;line-height:1.5}
+  #pop{position:absolute;background:#fff;border:1px solid #444;border-radius:6px;padding:8px 10px;min-width:210px;box-shadow:0 2px 8px rgba(0,0,0,.3);transform:translate(-50%,-100%);margin-top:-12px;font-size:12px;line-height:1.5}
+  #stat,#sum{font-size:12px;line-height:1.6}
+  .tag{display:inline-block;padding:0 5px;border-radius:3px;background:#eee;margin-right:3px}
+  #dlist{max-height:220px;overflow:auto;font-size:12px;line-height:1.5;margin-top:4px}
+  #dlist div{padding:3px 4px;border-bottom:1px solid #eee;cursor:pointer}
+  #dlist div:hover{background:#fff6d6}
+  .ok{color:#1a7f37}.bad{color:#b42318}
+  #login{position:fixed;inset:0;background:#f3f5f8;z-index:9999;display:flex;align-items:center;justify-content:center}
+  #login .box{background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:26px 28px;width:320px;box-shadow:0 4px 18px rgba(0,0,0,.12)}
+  #login h2{margin:0 0 4px;font-size:16px} #login input[type=password]{width:100%;box-sizing:border-box;padding:8px;font-size:14px;margin:10px 0 6px}
+  #login button{width:100%;padding:8px;font-size:14px}
+  #abar{border:1px solid #1a5fb4;border-radius:6px;padding:8px;margin:0 0 10px;background:#eef4ff;display:none}
+  body.admin #abar{display:block}
+  #abar input[type=password],#abar input[type=text]{width:100%;box-sizing:border-box;margin:3px 0}
+  body.viewer .adm{display:none!important}
+</style>
+</head>
+<body>
+<div id="login"><div class="box">
+  <h2>영암 삼호·미암 염해간척지 지번 지도</h2>
+  <div class="small">비밀번호를 입력하세요. 비밀번호에 따라 관리자 또는 일반 화면이 열립니다.</div>
+  <input type="password" id="pw" autocomplete="current-password" placeholder="비밀번호">
+  <label class="small"><input type="checkbox" id="pwkeep" checked> 이 탭에서는 다시 묻지 않기</label>
+  <button class="primary" id="pwgo">열기</button>
+  <div id="pwmsg" class="small" style="margin-top:8px"></div>
+</div></div>
+<div id="side">
+  <h1>영암 삼호·미암 염해간척지 지번 지도</h1>
+  <div class="small" id="src" style="margin-bottom:8px"></div>
+
+  <div id="abar">
+    <b>관리자</b> <span id="sstat" class="small"></span>
+    <input type="text" id="repo" placeholder="GitHub 저장소 (예: woosups-lab/yeongam-land-map)">
+    <input type="password" id="tok" placeholder="GitHub 토큰 (저장 권한용, 본인만 아는 값)" autocomplete="off">
+    <label class="small"><input type="checkbox" id="tokkeep"> 이 컴퓨터에 토큰 기억</label>
+    <button class="primary" id="gsave">GitHub에 저장</button>
+    <button id="chpw">비밀번호 변경</button>
+    <button id="logout">로그아웃</button>
+    <div id="smsg" class="small"></div>
+  </div>
+
+  <fieldset class="adm"><legend>① 엑셀 불러오기</legend>
+    <input type="file" id="xl" accept=".xlsx,.xls">
+    <div class="small">파트너사가 수정한 토지 현황 엑셀을 선택하면 직전 버전과 비교해 변경 내용을 보여주고, 확인하면 새 버전으로 이력에 기록합니다. 파일은 이 PC 밖으로 전송되지 않습니다.</div>
+    <div id="xmsg" class="small"></div>
+  </fieldset>
+
+  <fieldset class="adm"><legend>② 변경 이력</legend>
+    <div id="vlist"></div>
+    <div style="margin-top:6px"><b>비교</b>
+      <select id="cmpA" style="width:46%"></select> → <select id="cmpB" style="width:46%"></select>
+    </div>
+    <button id="cmpgo">비교 표시</button>
+    <label><input type="checkbox" id="onlychg">변경된 필지만 지도에 표시</label>
+    <div id="dsum" class="small"></div>
+    <div id="dlist"></div>
+    <button id="copytxt">변경내역 텍스트 복사</button>
+    <button id="xlog">변경이력 엑셀 저장</button>
+    <button id="hsave">이력 파일 저장</button>
+    <button id="hload">이력 파일 불러오기</button>
+    <input type="file" id="hfile" accept=".json" style="display:none">
+    <button id="undo">마지막 버전 취소</button>
+    <button id="hreset">이력 처음으로 초기화</button>
+    <div class="small">이력은 이 브라우저에 자동 저장됩니다. 브라우저 기록을 지우면 사라질 수 있으니, 업데이트할 때마다 [이력 파일 저장]으로 백업해 두세요.</div>
+  </fieldset>
+
+  <fieldset class="adm"><legend>③ 브이월드 설정</legend>
+    <label>인증키 (이 PC 브라우저에만 저장)
+      <input type="password" id="key" placeholder="브이월드 인증키"></label>
+    <label>키에 등록한 서비스 URL(도메인)
+      <input type="text" id="dom" placeholder="예: localhost"></label>
+    <button class="primary" id="apply">지도 적용</button>
+    <div class="small">키는 이 파일 안에 저장되어 있지 않습니다. 발급 시 등록한 서비스 URL과 이 페이지를 여는 주소가 같아야 합니다.</div>
+  </fieldset>
+
+  <fieldset class="adm"><legend>④ 지번 → 좌표 변환</legend>
+    <button class="primary" id="geo">변환 시작 / 이어하기</button>
+    <button id="stop">중지</button>
+    <button id="diag">연결 진단 (안 될 때 눌러보세요)</button>
+    <div id="dmsg" class="small"></div>
+    <div id="prog"><div></div></div>
+    <div id="gmsg" class="small">변환 전</div>
+    <button id="csv">좌표 CSV 저장</button>
+    <button id="csvin">좌표 CSV 불러오기</button>
+    <input type="file" id="csvfile" accept=".csv" style="display:none">
+    <button id="reset">변환 결과 초기화</button>
+    <div style="margin-top:6px"><b>필지 경계(면 색칠용)</b></div>
+    <button class="primary" id="poly">필지 경계 가져오기 / 이어하기</button>
+    <div id="pprog"><div></div></div>
+    <div id="pmsg" class="small">경계 가져오기 전 — 좌표 변환이 끝난 필지만 대상입니다</div>
+    <button id="pdl">경계 파일 저장</button>
+    <button id="pin">경계 파일 불러오기</button>
+    <input type="file" id="pfile" accept=".json" style="display:none">
+    <button id="preset">경계 초기화</button>
+    <div class="small">좌표는 지번(읍면·리·지번)별로 저장되므로, 엑셀을 새로 불러와도 이미 변환한 필지는 다시 변환하지 않고 새 필지만 변환합니다.</div>
+  </fieldset>
+
+  <fieldset><legend>⑤ 표시 필터</legend>
+    <div><b>계약 상태</b></div>
+    <label><input type="checkbox" class="fs" value="1" checked><span class="sw" style="background:#2e9d4a"></span>계약완료</label>
+    <label><input type="checkbox" class="fs" value="2" checked><span class="sw" style="background:#f0a020"></span>계약예정</label>
+    <label><input type="checkbox" class="fs" value="0" checked><span class="sw" style="background:#9aa0a6"></span>미계약</label>
+    <div style="margin-top:6px"><b>허가신청 범위</b> (테두리 색)</div>
+    <select id="fp">
+      <option value="all">전체</option>
+      <option value="N">EBL#1~3 (허가신청 N열)</option>
+      <option value="M">1~5단지 (허가계획/신청 M열)</option>
+      <option value="MN">두 범위 모두 속함</option>
+      <option value="U">어느 범위든 속함</option>
+      <option value="none">범위 밖</option>
+    </select>
+    <select id="fd"><option value="">단지 전체</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+    <select id="fb"><option value="">EBL 전체</option><option>1</option><option>2</option><option>3</option></select>
+    <select id="fr"><option value="">읍면·리 전체</option></select>
+    <input type="text" id="fq" placeholder="지번 또는 소유주 검색">
+    <div class="small">테두리: <span style="color:#d0021b">■</span> 두 범위 · <span style="color:#1a5fb4">■</span> EBL만 · <span style="color:#7b2cbf">■</span> 단지만 · <span style="color:#fff;background:#555">■</span> 범위 밖 · <span style="color:#e6b800">●</span> 노란 바탕=변경됨</div>
+  </fieldset>
+
+  <fieldset><legend>⑥ 토지주별 보기</legend>
+    <input type="text" id="oin" list="olist" placeholder="토지주 이름 입력 또는 선택">
+    <datalist id="olist"></datalist>
+    <select id="omode">
+      <option value="only">선택한 토지주 필지만 표시</option>
+      <option value="dim">선택한 토지주 강조 (나머지는 흐리게)</option>
+    </select>
+    <label>색상 기준
+      <select id="ocolor"><option value="status">계약 상태 (완료/예정/미계약)</option><option value="owner">토지주별 색상 (면적 상위 12명)</option></select>
+    </label>
+    <button id="ofit">선택 토지주로 이동</button>
+    <button id="oclear">선택 해제</button>
+    <div id="osum" class="small"></div>
+    <div id="olegend" class="small"></div>
+    <button class="adm" id="oxls">토지주별 집계 엑셀 저장</button>
+    <div class="small">토지주는 엑셀의 소유주 표기 기준(날짜 표기는 제거)이며, "외 N인"으로 적힌 공유 필지는 그 표기 그대로 하나의 토지주로 묶입니다.</div>
+  </fieldset>
+
+  <fieldset><legend>⑦ 지도 옵션</legend>
+    <label><input type="checkbox" id="lcad" checked>지적도(지번 경계)</label>
+    <select id="base"><option value="Satellite">위성</option><option value="Base">일반</option><option value="gray">회색</option></select>
+    <label>필지 표시 방식
+      <select id="shape"><option value="poly">필지 면 색칠 (경계가 있으면 면, 없으면 점)</option><option value="both">면과 점 모두</option><option value="dot">점으로만</option></select>
+    </label>
+    <label><input type="checkbox" id="lab">필지 옆에 이름 표시</label>
+    <select id="labt"><option value="o">토지주 이름</option><option value="j">지번</option><option value="oj">토지주 + 지번</option></select>
+    <select id="labz"><option value="zoom">충분히 확대했을 때만 (겹침 방지)</option><option value="all">항상 표시</option></select>
+  </fieldset>
+
+  <fieldset class="adm"><legend>⑧ 연접 분석 (발전사업허가 신청 단위)</legend>
+    <label>대상 필지
+      <select id="cscope"><option value="1">계약완료만</option><option value="12">계약완료 + 계약예정</option><option value="all">전체 필지</option></select>
+    </label>
+    <label>허용 이격(m) <input type="number" id="cgap" value="10" min="0" max="50" step="1" style="width:56px">
+      <span class="small">0 = 경계가 맞닿은 것만. 농로·수로 폭만큼 떨어져 있어도 연접으로 간주</span></label>
+    <label><input type="checkbox" id="cshow" checked>연접 그룹 굵은 선 + 면적 표시</label>
+    <button class="primary" id="crun">연접 분석 실행</button>
+    <div id="cmsg" class="small">필지 경계를 가져온 뒤 실행하세요</div>
+    <div id="clist" style="max-height:220px;overflow:auto;font-size:12px"></div>
+    <button class="adm" id="cxls">연접 그룹 엑셀 저장</button>
+  </fieldset>
+
+  <fieldset><legend>허가신청 범위 요약 (현재 엑셀 기준)</legend><div id="sum"></div></fieldset>
+  <fieldset><legend>표시 중 집계</legend><div id="stat"></div></fieldset>
+</div>
+<div id="map"><div id="pop" style="display:none"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/ol@9.2.4/dist/ol.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+// ==PURE-START==
+function normH(s){return String(s==null?'':s).replace(/\s+/g,'')}
+function normOwner(o){
+  const s=String(o==null?'':o).replace(/[\s]*[\(\-]?\s*\d{4}[\-\/\.]\d{1,2}[\-\/\.]\d{1,2}\)?/g,'').trim().replace(/-\s*$/,'').trim();
+  return s.replace(/^(한국)?(농업기반|농어촌|농촌)공사$/,'한국농어촌공사');
+}
+function flagOn(v){
+  if(v==null)return false;
+  if(typeof v==='number')return v!==0;
+  const s=String(v).trim();
+  return s!==''&&s!=='0'&&s!=='-';
+}
+function fmtDate(v){
+  if(v==null||v==='')return '';
+  if(v instanceof Date&&!isNaN(v)){
+    const y=v.getFullYear(),m=String(v.getMonth()+1).padStart(2,'0'),d=String(v.getDate()).padStart(2,'0');
+    return y+'.'+m+'.'+d;
+  }
+  return String(v).trim();
+}
+// aoa: 시트를 2차원 배열로 변환한 값. 헤더 이름으로 열을 찾는다(열 위치가 바뀌어도 동작).
+function parseSheet(aoa){
+  let hr=-1;
+  for(let i=0;i<Math.min(aoa.length,15);i++){
+    const h=(aoa[i]||[]).map(normH);
+    if(h.includes('지번')&&h.some(x=>x.startsWith('소재지(읍'))){hr=i;break}
+  }
+  if(hr<0)return {error:'헤더 행(소재지(읍·면), 지번)을 찾지 못했습니다. 열 제목이 바뀌었는지 확인하세요.'};
+  const H=aoa[hr].map(normH);
+  const f=fn=>H.findIndex(fn);
+  const col={
+    n:f(x=>x==='구분'),
+    e:f(x=>x.startsWith('소재지(읍')),
+    r:f(x=>x.startsWith('소재지(리')),
+    j:f(x=>x==='지번'),
+    k:f(x=>x==='지목'),
+    a:f(x=>x.startsWith('총면적(㎡')),
+    o:f(x=>x==='소유주'),
+    done:f(x=>x.includes('계약완료')),
+    plan:f(x=>x.includes('계약예정')),
+    dt:f(x=>x==='계약일자'),
+    d:[1,2,3,4,5].map(i=>f(x=>x===i+'단지')),
+    b:[1,2,3].map(i=>f(x=>x==='EBL#'+i))
+  };
+  const warn=[];
+  ['e','r','j','a','done','plan'].forEach(k=>{if(col[k]<0)warn.push('필수 열 없음: '+k)});
+  if(col.e<0||col.j<0||col.a<0||col.done<0||col.plan<0)return {error:'필수 열(소재지, 지번, 총면적(㎡), 계약완료, 계약예정) 중 찾지 못한 열이 있습니다: '+warn.join(', ')};
+  col.d.forEach((c,i)=>{if(c<0)warn.push((i+1)+'단지 열 없음')});
+  col.b.forEach((c,i)=>{if(c<0)warn.push('EBL#'+(i+1)+' 열 없음')});
+  if(col.o<0)warn.push('소유주 열 없음');
+  if(col.dt<0)warn.push('계약일자 열 없음');
+  const rows=[],seen={};
+  for(let i=hr+1;i<aoa.length;i++){
+    const x=aoa[i]||[];
+    const e=String(x[col.e]==null?'':x[col.e]).trim();
+    const j=String(x[col.j]==null?'':x[col.j]).trim();
+    if(!e||!j)continue;
+    const r=col.r>=0?String(x[col.r]==null?'':x[col.r]).trim():'';
+    const a=parseFloat(x[col.a]);
+    const done=flagOn(x[col.done]),plan=flagOn(x[col.plan]);
+    let dan=0,ebl=0;
+    col.d.forEach((c,ii)=>{if(!dan&&c>=0&&flagOn(x[c]))dan=ii+1});
+    col.b.forEach((c,ii)=>{if(!ebl&&c>=0&&flagOn(x[c]))ebl=ii+1});
+    let key=e+'|'+r+'|'+j;
+    if(seen[key]){seen[key]++;key+='#'+seen[key]}else seen[key]=1;
+    rows.push({key,row:i+1,e,r,j,k:col.k>=0?String(x[col.k]==null?'':x[col.k]).trim():'',
+      a:isNaN(a)?0:Math.round(a*10)/10,o:col.o>=0?normOwner(x[col.o]):'',
+      s:done?1:(plan?2:0),d:dan,b:ebl,dt:col.dt>=0?fmtDate(x[col.dt]):'',both:(done&&plan)});
+  }
+  return {rows,warn,hr:hr+1};
+}
+function diffData(base,cur){
+  const bm=new Map(base.map(x=>[x.key,x])),cm=new Map(cur.map(x=>[x.key,x]));
+  const added=[],removed=[],changed=[];
+  cur.forEach(c=>{
+    const b=bm.get(c.key);
+    if(!b){added.push(c);return}
+    const ch=[];
+    if(b.s!==c.s)ch.push('계약상태');
+    if(b.d!==c.d)ch.push('단지');
+    if(b.b!==c.b)ch.push('EBL');
+    if(Math.abs(b.a-c.a)>0.05)ch.push('면적');
+    if(b.o!==c.o)ch.push('소유주');
+    if((b.dt||'')!==(c.dt||''))ch.push('계약일');
+    if((b.k||'')!==(c.k||''))ch.push('지목');
+    if(ch.length)changed.push({cur:c,base:b,fields:ch});
+  });
+  base.forEach(b=>{if(!cm.has(b.key))removed.push(b)});
+  return {added,removed,changed};
+}
+
+// ---- 변경 이력 (버전별 델타 저장)
+const FIELD_PROP={'계약상태':'s','단지':'d','EBL':'b','면적':'a','소유주':'o','계약일':'dt','지목':'k'};
+const ST_NAME={0:'미계약',1:'계약완료',2:'계약예정'};
+function makeDelta(prev,cur){
+  const D=diffData(prev,cur);
+  return {
+    added:D.added.map(r=>Object.assign({},r)),
+    removed:D.removed.map(r=>({key:r.key,e:r.e,r:r.r,j:r.j,a:r.a,s:r.s,d:r.d,b:r.b,o:r.o})),
+    changed:D.changed.map(c=>{
+      const from={};c.fields.forEach(f=>{from[FIELD_PROP[f]]=c.base[FIELD_PROP[f]]});
+      return {key:c.cur.key,fields:c.fields,from,to:Object.assign({},c.cur)};
+    })
+  };
+}
+function applyDelta(rows,delta){
+  const rm=new Set(delta.removed.map(x=>x.key)),ch=new Map(delta.changed.map(c=>[c.key,c.to]));
+  const out=[];
+  rows.forEach(r=>{if(rm.has(r.key))return;out.push(ch.has(r.key)?ch.get(r.key):r)});
+  delta.added.forEach(r=>out.push(r));
+  return out;
+}
+function snapshotAt(v0,versions,idx){
+  let rows=v0;
+  for(let i=1;i<=idx;i++)rows=applyDelta(rows,versions[i].delta);
+  return rows;
+}
+function describeChange(c){
+  const b=Object.assign({},c.to,c.from),a=c.to,p=[];
+  c.fields.forEach(f=>{
+    if(f==='계약상태')p.push('계약 '+ST_NAME[b.s]+'→'+ST_NAME[a.s]);
+    else if(f==='단지')p.push('단지 '+(b.d||'-')+'→'+(a.d||'-'));
+    else if(f==='EBL')p.push('EBL '+(b.b?'#'+b.b:'-')+'→'+(a.b?'#'+a.b:'-'));
+    else if(f==='면적')p.push('면적 '+b.a+'→'+a.a+'㎡');
+    else if(f==='소유주')p.push('소유주 '+b.o+'→'+a.o);
+    else if(f==='계약일')p.push('계약일 '+(b.dt||'-')+'→'+(a.dt||'-'));
+    else if(f==='지목')p.push('지목 '+b.k+'→'+a.k);
+  });
+  return p.join(', ');
+}
+function parcelHistory(versions,key){
+  const out=[];
+  for(let i=1;i<versions.length;i++){
+    const d=versions[i].delta,v=versions[i];
+    const ad=d.added.find(r=>r.key===key);if(ad)out.push({v:i,recv:v.recv,text:'신규 등록 ('+ST_NAME[ad.s]+', '+ad.a+'㎡)'});
+    const ch=d.changed.find(c=>c.key===key);if(ch)out.push({v:i,recv:v.recv,text:describeChange(ch)});
+    const rm=d.removed.find(r=>r.key===key);if(rm)out.push({v:i,recv:v.recv,text:'목록에서 삭제'});
+  }
+  return out;
+}
+function versionMetrics(rows){
+  const py=r=>Math.floor(r.a*0.3025);
+  const m={n:rows.length,s0:0,s1:0,s2:0,ha0:0,ha1:0,ha2:0};
+  rows.forEach(r=>{m['s'+r.s]++;m['ha'+r.s]+=r.a/1e4});
+  const N=rows.filter(r=>r.b>0),M=rows.filter(r=>r.d>0);
+  const grp=(arr)=>{const t=arr.reduce((a,r)=>a+py(r),0),d=arr.filter(r=>r.s===1).reduce((a,r)=>a+py(r),0);return {n:arr.length,py:t,done:d,mw:t/1800,doneMw:d/1800,pct:t?100*d/t:0}};
+  m.ebl=grp(N);m.dan=grp(M);
+  return m;
+}
+function buildLogRows(versions){
+  const rows=[];
+  for(let i=1;i<versions.length;i++){
+    const v=versions[i],d=v.delta;
+    d.changed.forEach(c=>{
+      const b=Object.assign({},c.to,c.from);
+      c.fields.forEach(f=>{
+        const p=FIELD_PROP[f];let from=b[p],to=c.to[p];
+        if(p==='s'){from=ST_NAME[from];to=ST_NAME[to]}
+        if(p==='d'){from=from?from+'단지':'-';to=to?to+'단지':'-'}
+        if(p==='b'){from=from?'EBL#'+from:'-';to=to?'EBL#'+to:'-'}
+        rows.push(['v'+i,v.recv,'변경',c.to.e,c.to.r,c.to.j,f,from===''?'-':from,to===''?'-':to,v.note||'']);
+      });
+    });
+    d.added.forEach(r=>rows.push(['v'+i,v.recv,'신규',r.e,r.r,r.j,'필지 추가','-',ST_NAME[r.s]+' / '+r.a+'㎡'+(r.d?' / '+r.d+'단지':'')+(r.b?' / EBL#'+r.b:''),v.note||'']));
+    d.removed.forEach(r=>rows.push(['v'+i,v.recv,'삭제',r.e,r.r,r.j,'필지 삭제',ST_NAME[r.s]+' / '+r.a+'㎡'+(r.d?' / '+r.d+'단지':'')+(r.b?' / EBL#'+r.b:''),'-',v.note||'']));
+  }
+  return rows;
+}
+
+// ---- 연접(토지 경계가 맞닿음, 농로·수로 폭 이내 이격 포함) 그룹 계산
+// polys: {key: MultiPolygon 좌표([[ring,...],...]) in lon/lat}, keys: 대상 키, gapM: 허용 이격(m)
+function contigGroups(polys,keys,gapM){
+  const tol=Math.max(+gapM||0,0.5);          // 좌표 반올림 오차(≈0.1m) 흡수
+  const ks=keys.filter(k=>polys[k]);
+  if(!ks.length)return [];
+  const lat0=polys[ks[0]][0][0][0][1],kx=111320*Math.cos(lat0*Math.PI/180),ky=110574;
+  const P=ks.map(k=>{
+    const rings=polys[k].map(poly=>poly[0].map(c=>[c[0]*kx,c[1]*ky]));
+    let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;
+    rings.forEach(rg=>rg.forEach(c=>{if(c[0]<x0)x0=c[0];if(c[0]>x1)x1=c[0];if(c[1]<y0)y0=c[1];if(c[1]>y1)y1=c[1]}));
+    return {k,rings,b:[x0,y0,x1,y1]};
+  });
+  const segD2=(px,py,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((px-a[0])*dx+(py-a[1])*dy)/l:0;t=t<0?0:t>1?1:t;const x=a[0]+t*dx-px,y=a[1]+t*dy-py;return x*x+y*y};
+  const inRing=(px,py,rg)=>{let c=false;for(let i=0,j=rg.length-1;i<rg.length;j=i++){const a=rg[i],b=rg[j];if((a[1]>py)!==(b[1]>py)&&px<(b[0]-a[0])*(py-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+  const t2=tol*tol;
+  function near(A,B){
+    for(const ra of A.rings)for(const rb of B.rings){
+      for(let i=0;i<ra.length;i++){const p=ra[i];
+        if(inRing(p[0],p[1],rb))return true;
+        for(let j=0;j<rb.length-1;j++)if(segD2(p[0],p[1],rb[j],rb[j+1])<=t2)return true}
+      for(let i=0;i<rb.length;i++){const p=rb[i];
+        if(inRing(p[0],p[1],ra))return true;
+        for(let j=0;j<ra.length-1;j++)if(segD2(p[0],p[1],ra[j],ra[j+1])<=t2)return true}
+    }
+    return false;
+  }
+  const par=P.map((_,i)=>i),find=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i};
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){
+    const a=P[i].b,b=P[j].b;
+    if(a[2]+tol<b[0]||b[2]+tol<a[0]||a[3]+tol<b[1]||b[3]+tol<a[1])continue;
+    if(find(i)===find(j))continue;
+    if(near(P[i],P[j]))par[find(i)]=find(j);
+  }
+  const m={};P.forEach((p,i)=>{(m[find(i)]=m[find(i)]||[]).push(p.k)});
+  return Object.values(m);
+}
+
+// ---- 비밀번호 암호화 (PBKDF2-SHA256 → AES-256-GCM, 선택적 gzip)
+const VAULT_ITER=200000;
+const _b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const _unb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+async function _vkey(pw,salt,iter){
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function _pipe(u8,stream){
+  const w=stream.writable.getWriter(),p=new Response(stream.readable).arrayBuffer();
+  await w.write(u8);await w.close();return new Uint8Array(await p);
+}
+async function vaultEncrypt(obj,pw){
+  const raw=new TextEncoder().encode(JSON.stringify(obj));
+  let data=raw,z=0;
+  try{if(typeof CompressionStream!=='undefined'){data=await _pipe(raw,new CompressionStream('gzip'));z=1}}catch(e){data=raw;z=0}
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const k=await _vkey(pw,salt,VAULT_ITER);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,data));
+  return {it:VAULT_ITER,z,salt:_b64(salt),iv:_b64(iv),ct:_b64(ct)};
+}
+async function vaultDecrypt(env,pw){
+  const k=await _vkey(pw,_unb64(env.salt),env.it||VAULT_ITER);
+  let pt;
+  try{pt=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:_unb64(env.iv)},k,_unb64(env.ct)))}
+  catch(e){const x=new Error('bad password');x.bad=true;throw x}
+  if(env.z){
+    if(typeof DecompressionStream==='undefined')throw new Error('이 브라우저는 압축 해제를 지원하지 않습니다. Safari 16.4 이상 또는 최신 Chrome을 사용하세요.');
+    pt=await _pipe(pt,new DecompressionStream('gzip'));
+  }
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function gitBlobSha(bytes){
+  const h=new TextEncoder().encode('blob '+bytes.length+'\0'),all=new Uint8Array(h.length+bytes.length);
+  all.set(h);all.set(bytes,h.length);
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',all))).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+const b64Bytes=_b64;
+// ==PURE-END==
+if(typeof module!=='undefined')module.exports={parseSheet,diffData,normOwner,fmtDate,flagOn,makeDelta,applyDelta,snapshotAt,describeChange,parcelHistory,versionMetrics,buildLogRows,contigGroups,vaultEncrypt,vaultDecrypt,gitBlobSha,b64Bytes};
+
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+
+// ---- 상태 (로그인 후 암호화 파일에서 채워집니다)
+let ROLE='',CFG={key:'',dom:''},VPW='',loadedSha=null,dirty=false,saving=false,saveTimer=null;
+let geo={},failed=[];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let HIST={v0:[],versions:[{label:'(데이터 없음)',note:'',recv:'',savedAt:'',delta:null}]};
+let DATA=[],DIFF={added:[],removed:[],changed:[]},chgKeys=new Set(),CMP={a:0,b:0};
+// 변경이 생기면 "저장 안 됨" 표시 후 자동 저장 예약 (관리자만)
+function markDirty(){
+  if(ROLE!=='admin')return;
+  dirty=true;updateSstat();
+  clearTimeout(saveTimer);
+  if(getTok())saveTimer=setTimeout(()=>{if(dirty&&!saving)saveToGitHub(true)},45000);
+}
+const saveGeo=markDirty,persist=markDirty;
+
+// ---- 데이터와 변경 이력
+const lastIdx=()=>HIST.versions.length-1;
+const snap=i=>snapshotAt(HIST.v0,HIST.versions,i);
+function defaultCmp(){const n=lastIdx();CMP=n>=1?{a:n-1,b:n}:{a:0,b:0}}
+function recompute(){
+  DIFF=diffData(snap(CMP.a),snap(CMP.b));
+  chgKeys=new Set(DIFF.added.map(r=>r.key).concat(DIFF.changed.map(c=>c.cur.key)));
+}
+
+const ST={0:'미계약',1:'계약완료',2:'계약예정'};
+const SC={1:'#2e9d4a',2:'#f0a020',0:'#9aa0a6'};
+const inM=r=>r.d>0,inN=r=>r.b>0;
+function grp(r){const m=inM(r),n=inN(r);return m&&n?'MN':n?'N':m?'M':'none'}
+const BC={MN:'#d0021b',N:'#1a5fb4',M:'#7b2cbf',none:'#ffffff'};
+const py=r=>Math.floor(r.a*0.3025);   // 엑셀의 평 계산(ROUNDDOWN)과 동일
+
+// ---- 지도
+let baseLayer,cadLayer;
+const view=new ol.View({center:ol.proj.fromLonLat([126.45,34.76]),zoom:12});
+const map=new ol.Map({target:'map',view,layers:[]});
+const vsrc=new ol.source.Vector();
+const styleCache={};
+function visible(r){
+  if(!document.querySelector('.fs[value="'+r.s+'"]').checked)return false;
+  if($('onlychg').checked&&!chgKeys.has(r.key))return false;
+  if(selOwner&&ownerMode==='only'&&ownerOf(r)!==selOwner)return false;
+  const fp=$('fp').value,g=grp(r);
+  if(fp==='N'&&!inN(r))return false;
+  if(fp==='M'&&!inM(r))return false;
+  if(fp==='MN'&&g!=='MN')return false;
+  if(fp==='U'&&g==='none')return false;
+  if(fp==='none'&&g!=='none')return false;
+  if($('fd').value&&String(r.d)!==$('fd').value)return false;
+  if($('fb').value&&String(r.b)!==$('fb').value)return false;
+  if($('fr').value&&(r.e+' '+(r.r||'(리 없음)'))!==$('fr').value)return false;
+  const q=$('fq').value.trim();
+  if(q&&!(r.j.includes(q)||(r.o||'').includes(q)))return false;
+  return true;
+}
+let selOwner='',ownerMode='only',colorMode='status',ownerColor={};
+const ownerOf=r=>r.o||'(소유주 미상)';
+const OPAL=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#42d4f4','#f032e6','#bfef45','#fabed4','#469990','#dcbeff','#9a6324'];
+const dimStyle=new ol.style.Style({image:new ol.style.Circle({radius:4,fill:new ol.style.Fill({color:'rgba(154,160,166,0.35)'})})});
+function styleFor(f){
+  const r=f.get('rec');if(!visible(r))return null;
+  const isSel=!!selOwner&&ownerOf(r)===selOwner;
+  if(dotHidden(r))return null;
+  if(selOwner&&ownerMode==='dim'&&!isSel)return dimStyle;
+  const fill=colorMode==='owner'?(ownerColor[ownerOf(r)]||'#9aa0a6'):SC[r.s];
+  const ch=chgKeys.has(r.key),k=fill+'|'+grp(r)+'|'+ch+'|'+isSel;
+  if(!styleCache[k]){
+    const rad=isSel?8:6;
+    const main=new ol.style.Style({zIndex:2,image:new ol.style.Circle({radius:rad,fill:new ol.style.Fill({color:fill}),stroke:new ol.style.Stroke({color:BC[grp(r)],width:grp(r)==='none'?1:2.5})})});
+    styleCache[k]=ch?[new ol.style.Style({zIndex:1,image:new ol.style.Circle({radius:rad+7,fill:new ol.style.Fill({color:'rgba(255,214,0,0.55)'}),stroke:new ol.style.Stroke({color:'#e6b800',width:2})})}),main]:main;
+  }
+  return styleCache[k];
+}
+const vlayer=new ol.layer.Vector({source:vsrc,style:styleFor,zIndex:10});
+map.addLayer(vlayer);
+let polys={},polyFail=[];
+function savePoly(){markDirty()}
+function hexA(h,a){const n=parseInt(h.slice(1),16);return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'}
+function dotHidden(r){return $('shape').value==='poly'&&!!polys[r.key]&&view.getZoom()>=15}
+const polyDim=new ol.style.Style({fill:new ol.style.Fill({color:'rgba(154,160,166,0.15)'}),stroke:new ol.style.Stroke({color:'rgba(154,160,166,0.5)',width:1})});
+function polyStyle(f){
+  const r=f.get('rec');if(!visible(r))return null;
+  if($('shape').value==='dot')return null;
+  const isSel=!!selOwner&&ownerOf(r)===selOwner;
+  if(selOwner&&ownerMode==='dim'&&!isSel)return polyDim;
+  const fill=colorMode==='owner'?(ownerColor[ownerOf(r)]||'#9aa0a6'):SC[r.s];
+  const ch=chgKeys.has(r.key),cg=$('cshow').checked?cgOf[r.key]:null,k='p|'+fill+'|'+grp(r)+'|'+ch+'|'+isSel+'|'+(cg?cg.col:'');
+  if(!styleCache[k]){
+    const main=new ol.style.Style({zIndex:2,fill:new ol.style.Fill({color:hexA(fill,isSel?0.8:0.6)}),stroke:new ol.style.Stroke({color:BC[grp(r)],width:grp(r)==='none'?1:2.5})});
+    const L=[main];
+    if(ch)L.push(new ol.style.Style({zIndex:1,stroke:new ol.style.Stroke({color:'#ffd600',width:7})}));
+    if(cg)L.push(new ol.style.Style({zIndex:3,stroke:new ol.style.Stroke({color:cg.col,width:5})}));
+    styleCache[k]=L.length>1?L:main;
+  }
+  return styleCache[k];
+}
+const psrc=new ol.source.Vector();
+const plyr=new ol.layer.Vector({source:psrc,style:polyStyle,zIndex:8});
+map.addLayer(plyr);
+function labelStyle(f){
+  const r=f.get('rec');if(!visible(r))return null;
+  if(selOwner&&ownerMode==='dim'&&ownerOf(r)!==selOwner)return null;
+  if($('labz').value==='zoom'&&view.getZoom()<15)return null;
+  const m=$('labt').value,txt=m==='o'?ownerOf(r):(m==='j'?r.j:ownerOf(r)+'\n'+r.j);
+  return new ol.style.Style({text:new ol.style.Text({text:txt,font:'12px "Malgun Gothic",sans-serif',offsetY:-17,fill:new ol.style.Fill({color:'#ffffff'}),stroke:new ol.style.Stroke({color:'#000000',width:3}),overflow:false})});
+}
+const llayer=new ol.layer.Vector({source:vsrc,declutter:true,zIndex:20,visible:false,style:labelStyle});
+map.addLayer(llayer);
+
+function buildFeatures(){
+  vsrc.clear();
+  const fs=[];
+  DATA.forEach(r=>{const g=geo[r.key];if(g&&g.length===2){const f=new ol.Feature(new ol.geom.Point(ol.proj.fromLonLat(g)));f.set('rec',r);fs.push(f)}});
+  vsrc.addFeatures(fs);
+  psrc.clear();
+  const ps=[];
+  DATA.forEach(r=>{const c=polys[r.key];if(c){const g=new ol.geom.MultiPolygon(c);g.transform('EPSG:4326','EPSG:3857');const f=new ol.Feature(g);f.set('rec',r);ps.push(f)}});
+  psrc.addFeatures(ps);
+  updateStat();updateSum();
+  if(typeof cOn!=='undefined'&&cOn)runContig(true);
+}
+function updateStat(){
+  let n=0,a=0,c={0:0,1:0,2:0},ca={0:0,1:0,2:0};
+  DATA.forEach(r=>{if(visible(r)){n++;a+=r.a;c[r.s]++;ca[r.s]+=r.a}});
+  const placed=DATA.filter(r=>geo[r.key]).length,ha=x=>(x/1e4).toFixed(1);
+  $('stat').innerHTML='조건 해당 <b>'+n.toLocaleString()+'</b>필지 / <b>'+ha(a)+'</b>ha<br>'+
+   '<span class="tag">완료 '+c[1]+'필지 '+ha(ca[1])+'ha</span><span class="tag">예정 '+c[2]+'필지 '+ha(ca[2])+'ha</span><span class="tag">미계약 '+c[0]+'필지 '+ha(ca[0])+'ha</span><br>'+
+   '<span class="small">좌표 변환 완료 '+placed+' / '+DATA.length+'필지 · 지도에는 변환된 필지만 표시됩니다</span>';
+}
+function sumGroup(label,pred){
+  const s=DATA.filter(pred);if(!s.length)return label+': 해당 필지 없음<br>';
+  const t=s.reduce((a,r)=>a+py(r),0),d=s.filter(r=>r.s===1).reduce((a,r)=>a+py(r),0),p=s.filter(r=>r.s===2).reduce((a,r)=>a+py(r),0),u=t-d-p;
+  const ha=s.reduce((a,r)=>a+r.a,0)/1e4;
+  return '<b>'+label+'</b> '+s.length+'필지 · '+ha.toFixed(1)+'ha · '+t.toLocaleString()+'평 → <b>'+(t/1800).toFixed(1)+'MW</b> (1,800평/MW)<br>'+
+    '&nbsp;계약완료 '+d.toLocaleString()+'평('+(100*d/t).toFixed(1)+'%, '+(d/1800).toFixed(1)+'MW) · 예정 '+p.toLocaleString()+'평 · 미계약 '+u.toLocaleString()+'평<br>';
+}
+function updateSum(){
+  $('sum').innerHTML=sumGroup('EBL#1~3',inN)+'<br>'+sumGroup('1~5단지',inM)+
+   '<div class="small" style="margin-top:4px">전체 '+DATA.length+'필지, 완료 '+DATA.filter(r=>r.s===1).length+' / 예정 '+DATA.filter(r=>r.s===2).length+' / 미계약 '+DATA.filter(r=>r.s===0).length+'</div>';
+}
+function refreshRegions(){
+  const cur=$('fr').value;$('fr').innerHTML='<option value="">읍면·리 전체</option>';
+  [...new Set(DATA.map(r=>r.e+' '+(r.r||'(리 없음)')))].sort().forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;$('fr').appendChild(o)});
+  $('fr').value=[...$('fr').options].some(o=>o.value===cur)?cur:'';
+}
+function refilter(){vsrc.changed();psrc.changed();updateStat()}
+document.querySelectorAll('.fs').forEach(e=>e.addEventListener('change',refilter));
+['fp','fd','fb','fr'].forEach(id=>$(id).addEventListener('change',refilter));
+$('fq').addEventListener('input',refilter);
+$('onlychg').addEventListener('change',refilter);
+
+// ---- 토지주별 보기
+function ownerStats(){
+  const m=new Map();
+  DATA.forEach(r=>{
+    const o=ownerOf(r);let x=m.get(o);
+    if(!x){x={o,n:0,a:0,s0:0,s1:0,s2:0,py:0,ebl:0,dan:0};m.set(o,x)}
+    x.n++;x.a+=r.a;x['s'+r.s]++;x.py+=py(r);if(r.b)x.ebl++;if(r.d)x.dan++;
+  });
+  return [...m.values()].sort((a,b)=>b.a-a.a);
+}
+function refreshOwners(){
+  const st=ownerStats(),dl=$('olist');dl.innerHTML='';
+  st.forEach(x=>{const o=document.createElement('option');o.value=x.o;o.label=x.n+'필지 · '+(x.a/1e4).toFixed(1)+'ha';dl.appendChild(o)});
+  ownerColor={};
+  st.filter(x=>x.o!=='(소유주 미상)').slice(0,12).forEach((x,i)=>{ownerColor[x.o]=OPAL[i]});
+  if(selOwner&&!st.some(x=>x.o===selOwner)){selOwner='';$('oin').value=''}
+  renderOwnerLegend();updateOwnerSummary();
+}
+function renderOwnerLegend(){
+  const box=$('olegend');
+  if(colorMode!=='owner'){box.innerHTML='';return}
+  const st=ownerStats().filter(x=>ownerColor[x.o]);
+  box.innerHTML='<b>색상 범례</b><br>'+st.map(x=>'<span class="sw" style="background:'+ownerColor[x.o]+'"></span>'+x.o.replace(/</g,'&lt;')+' ('+x.n+'필지, '+(x.a/1e4).toFixed(1)+'ha)').join('<br>')+'<br><span class="sw" style="background:#9aa0a6"></span>그 외 토지주';
+}
+function updateOwnerSummary(){
+  const box=$('osum');
+  if(!selOwner){box.innerHTML='토지주를 선택하면 그 토지주의 필지만(또는 강조해서) 보여주고 현황을 요약합니다.';return}
+  const rs=DATA.filter(r=>ownerOf(r)===selOwner);
+  if(!rs.length){box.innerHTML='해당 토지주의 필지가 없습니다.';return}
+  const a=rs.reduce((s,r)=>s+r.a,0),p=rs.reduce((s,r)=>s+py(r),0);
+  const c=[0,0,0];rs.forEach(r=>c[r.s]++);
+  const pl=rs.filter(r=>geo[r.key]).length,pb=rs.filter(r=>polys[r.key]).length;
+  let h='<b>'+selOwner.replace(/</g,'&lt;')+'</b><br>'+rs.length+'필지 · '+(a/1e4).toFixed(2)+'ha · '+p.toLocaleString()+'평<br>'+
+    '계약완료 '+c[1]+' · 예정 '+c[2]+' · 미계약 '+c[0]+'<br>'+
+    'EBL 범위 '+rs.filter(r=>r.b).length+'필지 · 단지 범위 '+rs.filter(r=>r.d).length+'필지<br>'+
+    '<span class="small">지도 표시 가능(좌표 변환 완료) '+pl+' / '+rs.length+'필지 · 경계 확보 '+pb+'필지</span>'+
+    '<div style="max-height:150px;overflow:auto;margin-top:4px;border-top:1px solid #eee">';
+  rs.slice().sort((x,y)=>(x.e+x.r+x.j).localeCompare(y.e+y.r+y.j,'ko',{numeric:true})).slice(0,200).forEach(r=>{
+    h+='<div style="padding:2px 0;cursor:pointer" data-key="'+r.key.replace(/"/g,'&quot;')+'">'+r.e+' '+(r.r||'')+' '+r.j+' · '+r.a.toLocaleString()+'㎡ · '+ST[r.s]+'</div>';
+  });
+  h+='</div>';
+  box.innerHTML=h;
+  box.querySelectorAll('[data-key]').forEach(d=>d.onclick=()=>zoomTo(d.getAttribute('data-key')));
+}
+function selectOwner(name,fit){
+  selOwner=name||'';$('oin').value=selOwner;
+  refilter();updateOwnerSummary();
+  if(selOwner&&fit)fitOwner();
+}
+function fitOwner(){
+  if(!selOwner)return;
+  const pts=DATA.filter(r=>ownerOf(r)===selOwner&&geo[r.key]).map(r=>ol.proj.fromLonLat(geo[r.key]));
+  if(!pts.length){$('osum').innerHTML+='<br><span class="bad">좌표 변환이 끝난 필지가 없어 이동할 수 없습니다.</span>';return}
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  view.fit([Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)],{padding:[60,60,60,60],maxZoom:17,duration:400});
+}
+$('oin').addEventListener('input',()=>{
+  const v=$('oin').value.trim();
+  if(!v){if(selOwner)selectOwner('',false);return}
+  const hit=ownerStats().find(x=>x.o===v);
+  if(hit)selectOwner(hit.o,true);
+});
+$('omode').onchange=()=>{ownerMode=$('omode').value;refilter()};
+$('ocolor').onchange=()=>{colorMode=$('ocolor').value;renderOwnerLegend();refilter()};
+$('ofit').onclick=fitOwner;
+$('oclear').onclick=()=>selectOwner('',false);
+['lab','labt','labz'].forEach(id=>$(id).addEventListener('change',()=>{llayer.setVisible($('lab').checked);vsrc.changed()}));
+view.on('change:resolution',()=>{if($('lab').checked&&$('labz').value==='zoom')llayer.changed();if($('shape').value==='poly')vlayer.changed()});
+$('shape').addEventListener('change',()=>{vsrc.changed();psrc.changed()});
+$('oxls').onclick=()=>{
+  const st=ownerStats(),wb=XLSX.utils.book_new();
+  const head=['토지주','필지수','면적(㎡)','면적(ha)','평','계약완료','계약예정','미계약','EBL 범위 필지','단지 범위 필지','지번 목록'];
+  const rows=[head];
+  st.forEach(x=>{
+    const js=DATA.filter(r=>ownerOf(r)===x.o).map(r=>r.e+' '+(r.r||'')+' '+r.j).join(', ');
+    rows.push([x.o,x.n,Math.round(x.a*10)/10,+(x.a/1e4).toFixed(2),x.py,x.s1,x.s2,x.s0,x.ebl,x.dan,js]);
+  });
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!autofilter']={ref:'A1:K'+rows.length};
+  XLSX.utils.book_append_sheet(wb,ws,'토지주별');
+  const pr=[['토지주','읍면','리','지번','지목','면적(㎡)','평','계약상태','계약일자','단지','EBL']];
+  st.forEach(x=>DATA.filter(r=>ownerOf(r)===x.o).forEach(r=>pr.push([x.o,r.e,r.r,r.j,r.k,r.a,py(r),ST[r.s],r.dt,r.d?r.d+'단지':'',r.b?'EBL#'+r.b:''])));
+  const ws2=XLSX.utils.aoa_to_sheet(pr);ws2['!autofilter']={ref:'A1:K'+pr.length};
+  XLSX.utils.book_append_sheet(wb,ws2,'필지목록(토지주순)');
+  XLSX.writeFile(wb,'yeongam_owner_summary_'+today()+'_v'+lastIdx()+'.xlsx');
+};
+
+// ---- 변경 비교·이력 표시
+const vlabel=i=>'v'+i+' '+HIST.versions[i].recv;
+function descr(c){return describeChange({to:c.cur,from:Object.fromEntries(c.fields.map(f=>[FIELD_PROP[f],c.base[FIELD_PROP[f]]])),fields:c.fields})}
+function fmtM(m){return '완료 '+m.s1+' / 예정 '+m.s2+' / 미계약 '+m.s0+' · EBL 확보 '+m.ebl.pct.toFixed(1)+'% ('+m.ebl.doneMw.toFixed(1)+'/'+m.ebl.mw.toFixed(1)+'MW)'}
+function renderVersions(){
+  const box=$('vlist');box.innerHTML='';
+  HIST.versions.forEach((v,i)=>{
+    const m=versionMetrics(snap(i));
+    const d=document.createElement('div');
+    d.style.cssText='padding:4px 0;border-bottom:1px solid #eee;font-size:12px;line-height:1.5;cursor:pointer';
+    let cnt='';
+    if(i>0){const x=v.delta;cnt=' · 변경 '+x.changed.length+' 신규 '+x.added.length+' 삭제 '+x.removed.length}
+    d.innerHTML='<b>v'+i+'</b> '+v.recv+' · '+(i?v.label:'최초 기준')+cnt+(v.note?'<br><span class="small">메모: '+v.note.replace(/</g,'&lt;')+'</span>':'')+'<br><span class="small">'+fmtM(m)+'</span>';
+    d.onclick=()=>{CMP=i>0?{a:i-1,b:i}:{a:0,b:0};applyData()};
+    if(i===lastIdx())d.style.background='#f3f8ff';
+    box.appendChild(d);
+  });
+  ['cmpA','cmpB'].forEach(id=>{const s=$(id);s.innerHTML='';HIST.versions.forEach((v,i)=>{const o=document.createElement('option');o.value=i;o.textContent=vlabel(i);s.appendChild(o)})});
+  $('cmpA').value=CMP.a;$('cmpB').value=CMP.b;
+}
+function renderDiff(){
+  const D=DIFF,tot=D.added.length+D.removed.length+D.changed.length,head='비교: <b>'+vlabel(CMP.a)+'</b> → <b>'+vlabel(CMP.b)+'</b><br>';
+  if(!tot){$('dsum').innerHTML=head+'변경된 필지 없음';$('dlist').innerHTML='';return}
+  const stc=D.changed.filter(c=>c.fields.includes('계약상태'));
+  const to1=stc.filter(c=>c.cur.s===1).length,to2=stc.filter(c=>c.cur.s===2).length,to0=stc.filter(c=>c.cur.s===0).length;
+  $('dsum').innerHTML=head+'<b>변경 '+D.changed.length+'필지</b> · 신규 '+D.added.length+' · 삭제 '+D.removed.length+
+    '<br>계약상태 변경 '+stc.length+'건 (→완료 '+to1+', →예정 '+to2+', →미계약 '+to0+')';
+  const items=[];
+  D.changed.forEach(c=>items.push({key:c.cur.key,html:'<b>'+c.cur.e+' '+c.cur.r+' '+c.cur.j+'</b> '+descr(c)}));
+  D.added.forEach(r=>items.push({key:r.key,html:'<b class="ok">+ 신규</b> '+r.e+' '+r.r+' '+r.j+' ('+r.a.toLocaleString()+'㎡, '+ST[r.s]+')'}));
+  D.removed.forEach(r=>items.push({key:null,html:'<b class="bad">− 삭제</b> '+r.e+' '+r.r+' '+r.j+' ('+r.a.toLocaleString()+'㎡)'}));
+  const box=$('dlist');box.innerHTML='';
+  items.slice(0,300).forEach(it=>{const d=document.createElement('div');d.innerHTML=it.html;if(it.key)d.onclick=()=>zoomTo(it.key);box.appendChild(d)});
+  if(items.length>300){const d=document.createElement('div');d.textContent='… 외 '+(items.length-300)+'건 (전체는 변경이력 엑셀 저장)';box.appendChild(d)}
+}
+function zoomTo(key){
+  const g=geo[key];if(!g){$('xmsg').textContent='이 필지는 아직 좌표 변환 전입니다.';return}
+  view.animate({center:ol.proj.fromLonLat(g),zoom:17,duration:400});
+}
+function applyData(){
+  recompute();refreshRegions();refreshOwners();buildFeatures();renderVersions();renderDiff();
+  const L=HIST.versions[lastIdx()];
+  $('src').innerHTML='현재 데이터: <b>v'+lastIdx()+'</b> ('+L.recv+', '+L.label+') · '+DATA.length.toLocaleString()+'필지';
+}
+$('cmpgo').onclick=()=>{CMP={a:+$('cmpA').value,b:+$('cmpB').value};applyData()};
+
+// ---- 엑셀 불러오기 → 새 버전 기록
+$('xl').addEventListener('change',ev=>{
+  const f=ev.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=e=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true});
+      let res=null,sheetName='';
+      for(const nm of wb.SheetNames){
+        const aoa=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:'',raw:true});
+        const r=parseSheet(aoa);if(!r.error){res=r;sheetName=nm;break}
+      }
+      if(!res){$('xmsg').innerHTML='<span class="bad">읽지 못했습니다: 시트에서 헤더 행을 찾지 못했습니다. 열 제목(소재지, 지번, 총면적, 계약완료 등)이 바뀌었는지 확인하세요.</span>';return}
+      const delta=makeDelta(DATA,res.rows);
+      const nchg=delta.added.length+delta.removed.length+delta.changed.length;
+      let warn='';
+      if(res.warn.length)warn+='\n주의: '+res.warn.join(' / ');
+      const both=res.rows.filter(r=>r.both).length;if(both)warn+='\n계약완료·계약예정이 동시에 표시된 필지 '+both+'개 (완료로 처리)';
+      if(!nchg){$('xmsg').innerHTML='<span class="ok">변경 없음</span>: 현재 버전(v'+lastIdx()+')과 같은 내용이라 새 버전으로 기록하지 않았습니다.'+(warn?'<br><span class="bad">'+warn.replace(/\n/g,'<br>')+'</span>':'');return}
+      const stc=delta.changed.filter(c=>c.fields.includes('계약상태')).length;
+      const msg='"'+f.name+'" (시트 '+sheetName+', '+res.rows.length.toLocaleString()+'필지)\n\n현재 v'+lastIdx()+' 대비\n· 변경 '+delta.changed.length+'필지 (계약상태 변경 '+stc+'건)\n· 신규 '+delta.added.length+'필지\n· 삭제 '+delta.removed.length+'필지'+warn+'\n\n새 버전(v'+(lastIdx()+1)+')으로 기록할까요?';
+      if(!confirm(msg)){$('xmsg').textContent='취소했습니다. 이력에 기록하지 않았습니다.';return}
+      const inp=prompt('수신일과 메모를 입력하세요. (예: '+today()+' 파트너사 1차 회신)\n수신일을 생략하면 오늘 날짜로 기록합니다.',today()+' ');
+      if(inp===null){$('xmsg').textContent='취소했습니다. 이력에 기록하지 않았습니다.';return}
+      const md=inp.match(/\d{4}-\d{2}-\d{2}/);
+      const recv=md?md[0]:today(),note=inp.replace(/\d{4}-\d{2}-\d{2}/,'').trim();
+      HIST.versions.push({label:f.name,note,recv,savedAt:new Date().toISOString(),delta});
+      DATA=res.rows;defaultCmp();persist();applyData();
+      let m='<span class="ok">v'+lastIdx()+' 기록 완료</span>: 변경 '+delta.changed.length+' · 신규 '+delta.added.length+' · 삭제 '+delta.removed.length;
+      const miss=res.rows.filter(r=>!geo[r.key]&&!failed.includes(r.key)).length;
+      if(miss)m+='<br>좌표 변환이 필요한 필지: '+miss+'개 → ④에서 [변환 시작]';
+      $('xmsg').innerHTML=m;
+    }catch(err){$('xmsg').innerHTML='<span class="bad">오류: '+err.message+'</span>'}
+  };
+  rd.readAsArrayBuffer(f);ev.target.value='';
+});
+$('undo').onclick=()=>{
+  if(lastIdx()<1){$('xmsg').textContent='취소할 버전이 없습니다.';return}
+  if(!confirm('마지막 버전 v'+lastIdx()+' ('+HIST.versions[lastIdx()].label+') 기록을 취소하고 v'+(lastIdx()-1)+' 상태로 되돌립니다.'))return;
+  const prev=snap(lastIdx()-1);HIST.versions.pop();DATA=prev;defaultCmp();persist();applyData();$('xmsg').textContent='마지막 버전을 취소했습니다.';
+};
+$('hreset').onclick=()=>{
+  if(!confirm('모든 변경 이력을 지우고 최초 기준 자료(v0)로 돌아갑니다. (좌표 변환 결과는 유지)\n먼저 [이력 파일 저장]으로 백업하셨나요?'))return;
+  HIST={v0:HIST.v0,versions:[HIST.versions[0]]};
+  DATA=HIST.v0;defaultCmp();persist();applyData();$('xmsg').textContent='이력을 초기화했습니다.';
+};
+// 이력 파일 저장/불러오기
+function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+$('hsave').onclick=()=>{
+  const o={app:'yeongam-parcel-map',format:1,savedAt:new Date().toISOString(),v0:HIST.v0,versions:HIST.versions,cur:DATA};
+  download('yeongam_history_'+today()+'_v'+lastIdx()+'.json',new Blob([JSON.stringify(o)],{type:'application/json'}));
+};
+$('hload').onclick=()=>$('hfile').click();
+$('hfile').addEventListener('change',ev=>{
+  const f=ev.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=e=>{
+    try{
+      const o=JSON.parse(e.target.result);
+      if(o.app!=='yeongam-parcel-map'||!o.v0||!o.versions||!o.cur)throw new Error('이 프로그램에서 저장한 이력 파일이 아닙니다.');
+      if(!confirm('이력 파일을 불러옵니다 (버전 '+o.versions.length+'개, 마지막 v'+(o.versions.length-1)+').\n현재 브라우저에 저장된 이력은 이 파일 내용으로 대체됩니다.'))return;
+      HIST={v0:o.v0,versions:o.versions};DATA=o.cur;defaultCmp();persist();applyData();$('xmsg').textContent='이력 파일을 불러왔습니다.';
+    }catch(err){$('xmsg').innerHTML='<span class="bad">불러오기 실패: '+err.message+'</span>'}
+  };
+  rd.readAsText(f);ev.target.value='';
+});
+// 텍스트 복사 / 엑셀 저장
+$('copytxt').onclick=()=>{
+  const D=DIFF;let t='[영암 토지 현황 변경내역] '+vlabel(CMP.a)+' → '+vlabel(CMP.b)+'\n변경 '+D.changed.length+'필지, 신규 '+D.added.length+', 삭제 '+D.removed.length+'\n';
+  D.changed.forEach(c=>{t+='- '+c.cur.e+' '+c.cur.r+' '+c.cur.j+': '+descr(c)+'\n'});
+  D.added.forEach(r=>{t+='- (신규) '+r.e+' '+r.r+' '+r.j+' '+r.a+'㎡ '+ST[r.s]+'\n'});
+  D.removed.forEach(r=>{t+='- (삭제) '+r.e+' '+r.r+' '+r.j+' '+r.a+'㎡\n'});
+  const done=()=>{$('xmsg').textContent='변경내역을 복사했습니다. 메일·메신저에 붙여넣으세요.'};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>{prompt('복사하세요',t)});else prompt('복사하세요',t);
+};
+$('xlog').onclick=()=>{
+  const wb=XLSX.utils.book_new();
+  const vrows=[['버전','수신일','파일명','메모','필지수','변경','신규','삭제','계약상태 변경','완료(필지)','예정(필지)','미계약(필지)','완료(ha)','예정(ha)','미계약(ha)','EBL 필지','EBL 평','EBL 완료평','EBL 확보율(%)','EBL 완료 MW환산','EBL 전체 MW환산','1~5단지 확보율(%)']];
+  HIST.versions.forEach((v,i)=>{
+    const m=versionMetrics(snap(i)),d=v.delta;
+    vrows.push(['v'+i,v.recv,i?v.label:'최초 기준(2026-09-29 v1)',v.note||'',m.n,d?d.changed.length:'',d?d.added.length:'',d?d.removed.length:'',d?d.changed.filter(c=>c.fields.includes('계약상태')).length:'',m.s1,m.s2,m.s0,+m.ha1.toFixed(1),+m.ha2.toFixed(1),+m.ha0.toFixed(1),m.ebl.n,m.ebl.py,m.ebl.done,+m.ebl.pct.toFixed(1),+m.ebl.doneMw.toFixed(1),+m.ebl.mw.toFixed(1),+m.dan.pct.toFixed(1)]);
+  });
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(vrows),'버전목록');
+  const lrows=[['버전','수신일','구분','읍면','리','지번','항목','변경 전','변경 후','메모']].concat(buildLogRows(HIST.versions));
+  const ws=XLSX.utils.aoa_to_sheet(lrows);ws['!autofilter']={ref:'A1:J'+lrows.length};
+  XLSX.utils.book_append_sheet(wb,ws,'변경내역');
+  XLSX.writeFile(wb,'yeongam_change_log_'+today()+'_v'+lastIdx()+'.xlsx');
+};
+
+// ---- 배경지도
+function applyMap(ev){
+  const key=$('key').value.trim(),dom=$('dom').value.trim();
+  CFG.key=key;CFG.dom=dom;if(ev&&ROLE==='admin')markDirty();
+  if(baseLayer)map.removeLayer(baseLayer);if(cadLayer)map.removeLayer(cadLayer);
+  const b=$('base').value;
+  if(!key){baseLayer=new ol.layer.Tile({source:new ol.source.OSM(),zIndex:0});map.addLayer(baseLayer);return}
+  const ext=(b==='Satellite')?'jpeg':'png';
+  baseLayer=new ol.layer.Tile({zIndex:0,source:new ol.source.XYZ({url:'https://api.vworld.kr/req/wmts/1.0.0/'+key+'/'+b+'/{z}/{y}/{x}.'+ext,maxZoom:19})});
+  map.addLayer(baseLayer);
+  if($('lcad').checked){
+    cadLayer=new ol.layer.Tile({zIndex:5,source:new ol.source.TileWMS({url:'https://api.vworld.kr/req/wms',params:{LAYERS:'lp_pa_cbnd_bubun,lp_pa_cbnd_bonbun',STYLES:'lp_pa_cbnd_bubun,lp_pa_cbnd_bonbun',FORMAT:'image/png',TRANSPARENT:true,VERSION:'1.3.0',KEY:key,DOMAIN:dom},serverType:'geoserver'})});
+    map.addLayer(cadLayer);
+  }
+}
+$('apply').onclick=applyMap;$('base').onchange=applyMap;$('lcad').onchange=applyMap;
+applyMap();
+
+// ---- 지오코딩 (JSONP, 브라우저에서 브이월드 직접 호출)
+let running=false,cbn=0;
+function jsonp(url){return new Promise((res,rej)=>{
+  const name='__vw'+(cbn++),s=document.createElement('script');
+  const t=setTimeout(()=>{cleanup();rej(new Error('timeout'))},12000);
+  function cleanup(){clearTimeout(t);delete window[name];s.remove()}
+  window[name]=d=>{cleanup();res(d)};
+  s.onerror=()=>{cleanup();rej(new Error('network'))};
+  s.src=url+'&callback='+name;document.head.appendChild(s);
+})}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function geocode(r,key,dom){
+  const addr='전라남도 영암군 '+r.e+' '+(r.r?r.r+' ':'')+r.j;
+  const u='https://api.vworld.kr/req/address?service=address&request=getcoord&version=2.0&crs=epsg:4326&refine=true&simple=false&format=json&type=parcel'
+    +'&address='+encodeURIComponent(addr)+'&key='+encodeURIComponent(key)+'&domain='+encodeURIComponent(dom);
+  let lastErr;
+  for(let t=0;t<4;t++){            // 일시적인 네트워크 오류는 점점 길게 쉬면서 최대 4번 재시도
+    try{
+      const d=await jsonp(u),resp=d&&d.response;
+      if(resp&&resp.status==='OK'&&resp.result&&resp.result.point)return [parseFloat(resp.result.point.x),parseFloat(resp.result.point.y)];
+      if(resp&&resp.status==='ERROR'){
+        const er=resp.error||{};const x=new Error('API:'+(er.text||er.code||'error'));x.fatal=true;throw x;
+      }
+      return null;                  // NOT_FOUND 등: 해당 지번을 찾지 못함
+    }catch(e){
+      if(e.fatal)throw e;
+      lastErr=e;await sleep(500*(t+1)*(t+1));
+    }
+  }
+  throw lastErr;
+}
+async function runGeo(){
+  const key=$('key').value.trim(),dom=$('dom').value.trim();
+  if(!key||!dom){$('gmsg').textContent='인증키와 서비스 URL을 먼저 입력하고 [지도 적용]을 누르세요.';return}
+  if(running)return;running=true;
+  const todo=DATA.filter(r=>!geo[r.key]&&!failed.includes(r.key));
+  const total=todo.length;
+  if(!total){$('gmsg').textContent='변환할 필지가 없습니다 (성공 '+DATA.filter(r=>geo[r.key]).length+', 실패 '+failed.length+')';running=false;return}
+  let done=0,consec=0,skipped=0,i=0,stopMsg='';
+  $('gmsg').textContent='변환 중… 남은 '+total+'필지';
+  async function worker(){
+    while(running&&i<todo.length){
+      const r=todo[i++];
+      try{
+        const p=await geocode(r,key,dom);
+        if(p)geo[r.key]=p;else failed.push(r.key);
+        consec=0;
+      }catch(e){
+        if(e.fatal){running=false;stopMsg='중단: '+e.message+' (키·서비스 URL·허용 API 확인)';break}
+        skipped++;consec++;           // 이번 회차에서는 건너뜀(실패로 기록하지 않음) → 다음 [이어하기]에서 다시 시도
+        if(consec>=12){running=false;stopMsg='중단: 네트워크 오류가 계속됩니다 ('+e.message+'). 잠시 후 [변환 시작 / 이어하기]를 다시 누르세요. 지금까지 결과는 저장되어 있습니다.';break}
+      }
+      done++;
+      if(done%20===0){saveGeo();buildFeatures()}
+      $('prog').firstElementChild.style.width=(100*done/total)+'%';
+      if(running)$('gmsg').textContent='변환 중… '+done+' / '+total+' (성공 누적 '+DATA.filter(x=>geo[x.key]).length+', 실패 '+failed.length+(skipped?', 재시도 대기 '+skipped:'')+')';
+      await sleep(80);
+    }
+  }
+  await Promise.all([worker(),worker(),worker()]);
+  saveGeo();buildFeatures();
+  const ok=DATA.filter(x=>geo[x.key]).length,left=DATA.filter(x=>!geo[x.key]&&!failed.includes(x.key)).length;
+  if(stopMsg)$('gmsg').textContent=stopMsg+' (성공 '+ok+' / 남음 '+left+')';
+  else if(left)$('gmsg').textContent='일부 필지가 네트워크 오류로 남았습니다 (성공 '+ok+', 남음 '+left+', 실패 '+failed.length+'). [변환 시작 / 이어하기]를 다시 누르세요.';
+  else $('gmsg').textContent='완료: 성공 '+ok+' / 실패(지번을 찾지 못함) '+failed.length+' 필지';
+  running=false;
+  const ext=vsrc.getExtent();if(isFinite(ext[0]))view.fit(ext,{padding:[40,40,40,40],maxZoom:16});
+}
+// ---- 필지 경계(면) 가져오기: 좌표점이 속한 연속지적도 필지를 조회
+let runningP=false;
+function roundC(c){return Array.isArray(c[0])?c.map(roundC):[Math.round(c[0]*1e6)/1e6,Math.round(c[1]*1e6)/1e6]}
+function jibunMatch(want,cand){
+  const s=String(cand||'').replace(/\s+/g,'');
+  if(!s)return false;
+  return s===want||(s.startsWith(want)&&!/^[0-9-]/.test(s.slice(want.length)));
+}
+async function fetchPoly(r,key,dom){
+  const g=geo[r.key];
+  const u='https://api.vworld.kr/req/data?service=data&request=GetFeature&data=LP_PA_CBND_BUBUN&version=2.0&format=json&geometry=true&attribute=true&size=10&page=1&crs=EPSG:4326'
+    +'&geomFilter='+encodeURIComponent('POINT('+g[0]+' '+g[1]+')')+'&key='+encodeURIComponent(key)+'&domain='+encodeURIComponent(dom);
+  let lastErr;
+  for(let t=0;t<4;t++){
+    try{
+      const d=await jsonp(u),resp=d&&d.response;
+      if(resp&&resp.status==='OK'){
+        const fc=resp.result&&resp.result.featureCollection,feats=(fc&&fc.features)||[];
+        const want=String(r.j).replace(/\s+/g,'');
+        const cands=f=>{const p=f.properties||{};const a=String(p.addr||'').trim().split(/\s+/).pop();return [p.jibun,p.JIBUN,a]};
+        let hit=feats.find(f=>cands(f).some(c=>jibunMatch(want,c)));
+        if(!hit&&feats.length===1&&!cands(feats[0]).some(c=>c))hit=feats[0];   // 지번 정보가 없어 검증 불가하면 수용
+        if(!hit)return feats.length?'mismatch':'none';
+        const gm=hit.geometry;if(!gm)return 'none';
+        const co=gm.type==='Polygon'?[gm.coordinates]:gm.coordinates;
+        return roundC(co);
+      }
+      if(resp&&resp.status==='NOT_FOUND')return 'none';
+      if(resp&&resp.status==='ERROR'){const er=resp.error||{};const x=new Error('API:'+(er.text||er.code||'error'));x.fatal=true;throw x}
+      return 'none';
+    }catch(e){if(e.fatal)throw e;lastErr=e;await sleep(500*(t+1)*(t+1))}
+  }
+  throw lastErr;
+}
+async function runPoly(){
+  const key=$('key').value.trim(),dom=$('dom').value.trim();
+  if(!key||!dom){$('pmsg').textContent='인증키와 서비스 URL을 먼저 입력하고 [지도 적용]을 누르세요.';return}
+  if(runningP||running)return;runningP=true;
+  const todo=DATA.filter(r=>geo[r.key]&&!polys[r.key]&&!polyFail.includes(r.key));
+  const total=todo.length;
+  if(!total){const noGeo=DATA.filter(r=>!geo[r.key]).length;$('pmsg').textContent='가져올 필지가 없습니다 (경계 확보 '+Object.keys(polys).length+', 불일치·미발견 '+polyFail.length+(noGeo?', 좌표 변환 전 '+noGeo:'')+')';runningP=false;return}
+  let done=0,consec=0,skipped=0,i=0,mism=0,none=0,stopMsg='';
+  $('pmsg').textContent='경계 가져오는 중… 대상 '+total+'필지';
+  async function worker(){
+    while(runningP&&i<todo.length){
+      const r=todo[i++];
+      try{
+        const res=await fetchPoly(r,key,dom);
+        if(res==='mismatch'){polyFail.push(r.key);mism++}
+        else if(res==='none'){polyFail.push(r.key);none++}
+        else polys[r.key]=res;
+        consec=0;
+      }catch(e){
+        if(e.fatal){runningP=false;stopMsg='중단: '+e.message+' — 인증키에 "2D 데이터 API"가 포함되어 있는지 확인하세요.';break}
+        skipped++;consec++;
+        if(consec>=12){runningP=false;stopMsg='중단: 네트워크 오류가 계속됩니다 ('+e.message+'). 잠시 후 다시 누르세요. 지금까지 결과는 저장되어 있습니다.';break}
+      }
+      done++;
+      if(done%20===0){savePoly();buildFeatures()}
+      $('pprog').firstElementChild.style.width=(100*done/total)+'%';
+      if(runningP)$('pmsg').textContent='경계 가져오는 중… '+done+' / '+total+' (확보 누적 '+Object.keys(polys).length+', 불일치 '+mism+', 미발견 '+none+(skipped?', 재시도 대기 '+skipped:'')+')';
+      await sleep(80);
+    }
+  }
+  await Promise.all([worker(),worker(),worker()]);
+  savePoly();buildFeatures();
+  const ok=Object.keys(polys).length,left=DATA.filter(r=>geo[r.key]&&!polys[r.key]&&!polyFail.includes(r.key)).length;
+  if(stopMsg)$('pmsg').textContent=stopMsg+' (확보 '+ok+' / 남음 '+left+')';
+  else if(left)$('pmsg').textContent='일부가 네트워크 오류로 남았습니다 (확보 '+ok+', 남음 '+left+'). 다시 눌러 이어가세요.';
+  else $('pmsg').textContent='완료: 경계 확보 '+ok+' · 지번 불일치 '+mism+' · 찾지 못함 '+none+' (불일치·미발견 필지는 점으로 표시됩니다)';
+  runningP=false;
+}
+$('poly').onclick=runPoly;
+$('pdl').onclick=()=>{
+  const o={app:'yeongam-parcel-polys',format:1,savedAt:new Date().toISOString(),p:polys,f:polyFail};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='yeongam_parcel_polygons_'+today()+'.json';a.click();
+};
+$('pin').onclick=()=>$('pfile').click();
+$('pfile').addEventListener('change',ev=>{
+  const f=ev.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=e=>{
+    try{
+      const o=JSON.parse(e.target.result);
+      if(o.app!=='yeongam-parcel-polys'||!o.p)throw new Error('이 프로그램에서 저장한 경계 파일이 아닙니다.');
+      Object.assign(polys,o.p);polyFail=[...new Set(polyFail.concat(o.f||[]))].filter(k=>!polys[k]);
+      savePoly();buildFeatures();$('pmsg').textContent='경계 파일을 불러왔습니다 (확보 '+Object.keys(polys).length+'필지).';
+    }catch(err){$('pmsg').innerHTML='<span class="bad">불러오기 실패: '+err.message+'</span>'}
+  };
+  rd.readAsText(f);ev.target.value='';
+});
+$('preset').onclick=()=>{if(confirm('저장된 필지 경계를 모두 지웁니다. (좌표 변환 결과는 유지)')){polys={};polyFail=[];savePoly();buildFeatures();$('pmsg').textContent='경계를 초기화했습니다.'}};
+
+// ---- 연결 진단: 좌표 변환이 안 될 때 원인을 화면에 표시
+$('diag').onclick=async()=>{
+  const out=[],P=(ok,txt)=>out.push('<div>'+(ok===true?'✅ ':ok===false?'❌ ':'⚠️ ')+txt+'</div>');
+  const D=$('dmsg');D.innerHTML='진단 중…';
+  const key=$('key').value.trim(),dom=$('dom').value.trim();
+  const ua=navigator.userAgent,isSafari=/Safari/.test(ua)&&!/Chrome|Chromium|Edg/.test(ua);
+  P(null,'브라우저: '+(isSafari?'Safari':/Edg/.test(ua)?'Edge':/Chrome/.test(ua)?'Chrome':'기타')+' · 주소: '+location.href.split('?')[0]);
+  if(location.protocol==='file:')P(false,'파일을 더블클릭해서 열었습니다(file://). 브이월드가 접속 주소를 확인하지 못해 거절합니다. 터미널에서 서버를 켜고 http://localhost:8000/… 로 여세요.');
+  else P(true,'접속 방식: '+location.protocol+'//'+location.host);
+  let lsok=false;try{localStorage.setItem('__t','1');lsok=localStorage.getItem('__t')==='1';localStorage.removeItem('__t')}catch(e){}
+  P(lsok,lsok?'브라우저 저장소 사용 가능 (좌표 결과가 저장됩니다)':'브라우저 저장소를 쓸 수 없습니다(비공개 모드 등). 변환 결과가 새로고침하면 사라집니다.');
+  P(Object.keys(geo).length>0?true:null,'이 브라우저에 저장된 변환 결과: '+Object.keys(geo).length+'필지'+(Object.keys(geo).length?'':' (브라우저·PC가 바뀌면 처음부터 다시 해야 합니다. 이전 브라우저에서 [좌표 CSV 저장]한 파일을 [CSV 불러오기]로 가져오세요)'));
+  P(!!key,key?'인증키 입력됨 ('+key.slice(0,4)+'…)':'인증키가 비어 있습니다. ③에 입력하고 [지도 적용]을 누르세요.');
+  P(!!dom,dom?'서비스 URL: '+dom+(dom.replace(/\/$/,'')!==location.origin?'  (현재 주소 '+location.origin+' — 포트가 달라도 키에 등록한 주소와 같으면 정상)':''):'서비스 URL이 비어 있습니다.');
+  if(key&&dom){
+    const addr='전라남도 영암군 삼호읍 삼호로 1';
+    for(const [type,a] of [['road','전라남도 영암군 삼호읍 대불로 1'],['parcel','전라남도 영암군 삼호읍 나불리 1']]){
+      const u='https://api.vworld.kr/req/address?service=address&request=getcoord&version=2.0&crs=epsg:4326&refine=true&simple=false&format=json&type='+type
+        +'&address='+encodeURIComponent(a)+'&key='+encodeURIComponent(key)+'&domain='+encodeURIComponent(dom);
+      try{
+        const d=await jsonp(u),r=d&&d.response;
+        if(r&&r.status==='OK')P(true,'지오코더 응답 정상 ('+type+')');
+        else if(r&&r.status==='NOT_FOUND')P(true,'지오코더 연결 정상 ('+type+' 테스트 주소는 없음 — 키/연결은 문제없음)');
+        else P(false,'지오코더 오류: '+((r&&r.error&&(r.error.text||r.error.code))||JSON.stringify(d).slice(0,160))+' → 인증키의 서비스 URL, 만료일, 지오코더 API 체크 여부를 확인하세요.');
+      }catch(e){
+        P(false,'지오코더 호출 실패('+e.message+'). '+(e.message==='network'?'브이월드 주소(api.vworld.kr)에 연결되지 않습니다. 광고·콘텐츠 차단 확장/앱, VPN·보안 프로그램, 회사망 차단을 확인하세요. Safari는 설정 → 확장 프로그램을 잠시 끄고 다시 해보세요.':'응답이 늦습니다. 네트워크 상태를 확인하세요.'));
+        break;
+      }
+    }
+    await new Promise(res=>{const im=new Image();const tm=setTimeout(()=>{P(false,'배경지도 타일 응답 없음');res()},8000);
+      im.onload=()=>{clearTimeout(tm);P(true,'배경지도 타일 로드 정상');res()};im.onerror=()=>{clearTimeout(tm);P(false,'배경지도 타일 로드 실패 (키/도메인 또는 차단 문제)');res()};
+      im.src='https://api.vworld.kr/req/wmts/1.0.0/'+encodeURIComponent(key)+'/Satellite/10/410/873.jpeg'});
+  }
+  D.innerHTML=out.join('');
+};
+$('geo').onclick=runGeo;$('stop').onclick=()=>{running=false;runningP=false;$('gmsg').textContent='중지됨';$('pmsg').textContent='중지됨'};
+$('reset').onclick=()=>{if(confirm('저장된 좌표 변환 결과를 모두 지웁니다.')){geo={};failed=[];saveGeo();buildFeatures();$('gmsg').textContent='초기화됨'}};
+$('csv').onclick=()=>{
+  let t='﻿구분번호,읍면,리,지번,지목,면적(㎡),소유주,계약상태,계약일자,단지,EBL,경도,위도,변경여부\n';
+  DATA.forEach(r=>{const g=geo[r.key]||['',''];
+    t+=[r.n||'',r.e,r.r,'"'+r.j+'"',r.k,r.a,'"'+(r.o||'').replace(/"/g,'""')+'"',ST[r.s],r.dt,r.d||'',r.b||'',g[0],g[1],chgKeys.has(r.key)?'변경':''].join(',')+'\n'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='yeongam_parcels_xy.csv';a.click();
+};
+$('csvin').onclick=()=>$('csvfile').click();
+$('csvfile').addEventListener('change',ev=>{
+  const f=ev.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=e=>{
+    const L=e.target.result.replace(/^﻿/,'').split(/\r?\n/);const h=L[0].split(',');
+    const ix=n=>h.indexOf(n);const ie=ix('읍면'),ir=ix('리'),ij=ix('지번'),ix_=ix('경도'),iy=ix('위도');
+    if([ie,ir,ij,ix_,iy].some(v=>v<0)){$('gmsg').textContent='CSV 형식이 맞지 않습니다 (읍면, 리, 지번, 경도, 위도 열 필요)';return}
+    let n=0;
+    for(let k=1;k<L.length;k++){
+      const c=L[k].match(/("([^"]|"")*"|[^,]*)(,|$)/g);if(!c)continue;
+      const v=c.map(s=>s.replace(/,$/,'').replace(/^"|"$/g,'').replace(/""/g,'"'));
+      const x=parseFloat(v[ix_]),y=parseFloat(v[iy]);
+      if(isFinite(x)&&isFinite(y)){geo[v[ie]+'|'+v[ir]+'|'+v[ij]]=[x,y];n++}
+    }
+    saveGeo();buildFeatures();$('gmsg').textContent='좌표 '+n+'건을 불러왔습니다.';
+  };
+  rd.readAsText(f);ev.target.value='';
+});
+
+
+// ---- 연접 분석
+let cOn=false,cGroups=[],cgOf={};
+const CCOL=['#e6194b','#0b5fff','#7b2cbf','#00897b','#ef6c00','#6d4c41','#c2185b','#2e7d32'];
+const csrc=new ol.source.Vector();
+const clyr=new ol.layer.Vector({source:csrc,zIndex:30,style:f=>{
+  const g=f.get('grp');if(!$('cshow').checked||!g.members.some(k=>{const r=recOf[k];return r&&visible(r)}))return null;
+  return new ol.style.Style({text:new ol.style.Text({text:f.get('txt'),font:'bold 13px sans-serif',fill:new ol.style.Fill({color:'#111'}),stroke:new ol.style.Stroke({color:'#fff',width:4}),backgroundFill:new ol.style.Fill({color:'rgba(255,255,255,0.75)'}),padding:[2,4,2,4]})});
+}});
+map.addLayer(clyr);
+let recOf={};
+function cInScope(r){const s=$('cscope').value;return s==='all'||(s==='1'&&r.s===1)||(s==='12'&&(r.s===1||r.s===2))}
+function runContig(quiet){
+  cOn=true;recOf={};DATA.forEach(r=>recOf[r.key]=r);
+  const tgt=DATA.filter(cInScope),withP=tgt.filter(r=>polys[r.key]);
+  const gs=contigGroups(polys,withP.map(r=>r.key),+$('cgap').value||0);
+  cGroups=gs.map(ks=>{
+    const rs=ks.map(k=>recOf[k]);
+    const a=rs.reduce((s,r)=>s+r.a,0),p=rs.reduce((s,r)=>s+py(r),0);
+    const sa={0:0,1:0,2:0};rs.forEach(r=>sa[r.s]+=r.a);
+    const pts=rs.filter(r=>geo[r.key]);
+    const cx=pts.length?pts.reduce((s,r)=>s+geo[r.key][0]*r.a,0)/pts.reduce((s,r)=>s+r.a,0):null,cy=pts.length?pts.reduce((s,r)=>s+geo[r.key][1]*r.a,0)/pts.reduce((s,r)=>s+r.a,0):null;
+    return {members:ks,n:ks.length,a,p,mw:p/1800,sa,owners:new Set(rs.map(ownerOf)).size,ctr:cx==null?null:[cx,cy],loc:rs[0].e+' '+(rs[0].r||'')};
+  }).sort((x,y)=>y.a-x.a);
+  cGroups.forEach((g,i)=>{g.id=i+1;g.col=CCOL[i%CCOL.length]});
+  cgOf={};cGroups.filter(g=>g.n>=2).forEach(g=>g.members.forEach(k=>cgOf[k]=g));
+  csrc.clear();
+  const fs=[];
+  cGroups.filter(g=>g.n>=2&&g.ctr).forEach(g=>{
+    const f=new ol.Feature(new ol.geom.Point(ol.proj.fromLonLat(g.ctr)));
+    f.set('grp',g);f.set('txt','연접'+g.id+' · '+g.n+'필지\n'+Math.round(g.a).toLocaleString()+'㎡ ('+(g.a/1e4).toFixed(2)+'ha)\n'+g.p.toLocaleString()+'평 · '+g.mw.toFixed(2)+'MW');
+    fs.push(f);
+  });
+  csrc.addFeatures(fs);
+  Object.keys(styleCache).forEach(k=>{if(k[0]==='p')delete styleCache[k]});
+  psrc.changed();csrc.changed();
+  renderContig(tgt.length,withP.length,quiet);
+}
+function renderContig(nT,nP,quiet){
+  const multi=cGroups.filter(g=>g.n>=2),single=cGroups.length-multi.length;
+  const inMulti=multi.reduce((s,g)=>s+g.n,0);
+  $('cmsg').innerHTML='대상 '+nT+'필지 중 경계 확보 '+nP+'필지'+(nT>nP?' (<span class="bad">'+(nT-nP)+'필지는 경계가 없어 제외</span>)':'')+
+    '<br>연접 그룹 <b>'+multi.length+'개</b> ('+inMulti+'필지) · 단독 필지 '+single+'개 · 허용 이격 '+($('cgap').value||0)+'m';
+  $('clist').innerHTML=multi.map(g=>'<div data-g="'+g.id+'" style="padding:3px 0;border-bottom:1px solid #eee;cursor:pointer"><span style="display:inline-block;width:10px;height:10px;background:'+g.col+';margin-right:4px"></span><b>연접'+g.id+'</b> '+g.loc+' · '+g.n+'필지<br>&nbsp;&nbsp;'+Math.round(g.a).toLocaleString()+'㎡ · '+(g.a/1e4).toFixed(2)+'ha · '+g.p.toLocaleString()+'평 · '+g.mw.toFixed(2)+'MW</div>').join('');
+  $('clist').querySelectorAll('[data-g]').forEach(d=>d.onclick=()=>zoomGroup(+d.dataset.g));
+}
+function zoomGroup(id){
+  const g=cGroups.find(x=>x.id===id);if(!g)return;
+  let b=null;
+  g.members.forEach(k=>{const c=polys[k];if(!c)return;c.forEach(pl=>pl[0].forEach(q=>{const m=ol.proj.fromLonLat(q);b=b?[Math.min(b[0],m[0]),Math.min(b[1],m[1]),Math.max(b[2],m[0]),Math.max(b[3],m[1])]:[m[0],m[1],m[0],m[1]]}))});
+  if(b)view.fit(b,{padding:[80,80,80,80],maxZoom:18,duration:400});
+}
+$('crun').onclick=()=>runContig();
+$('cshow').addEventListener('change',()=>{Object.keys(styleCache).forEach(k=>{if(k[0]==='p')delete styleCache[k]});psrc.changed();csrc.changed()});
+$('cxls').onclick=()=>{
+  if(!cGroups.length){$('cmsg').textContent='먼저 [연접 분석 실행]을 누르세요.';return}
+  const wb=XLSX.utils.book_new(),multi=cGroups.filter(g=>g.n>=2);
+  const rows=[['연접그룹','대표 지역','필지수','토지주 수','면적(㎡)','면적(ha)','평','MW환산(1,800평/MW)','계약완료(㎡)','계약예정(㎡)','미계약(㎡)']];
+  multi.forEach(g=>rows.push(['연접'+g.id,g.loc,g.n,g.owners,Math.round(g.a*10)/10,+(g.a/1e4).toFixed(2),g.p,+g.mw.toFixed(2),g.sa[1],g.sa[2],g.sa[0]]));
+  const ws=XLSX.utils.aoa_to_sheet(rows);ws['!autofilter']={ref:'A1:K'+rows.length};XLSX.utils.book_append_sheet(wb,ws,'연접그룹');
+  const pr=[['연접그룹','읍면','리','지번','지목','면적(㎡)','평','토지주','계약상태']];
+  multi.forEach(g=>g.members.forEach(k=>{const r=recOf[k];pr.push(['연접'+g.id,r.e,r.r,r.j,r.k,r.a,py(r),ownerOf(r),ST[r.s]])}));
+  const ws2=XLSX.utils.aoa_to_sheet(pr);ws2['!autofilter']={ref:'A1:I'+pr.length};XLSX.utils.book_append_sheet(wb,ws2,'그룹별 필지');
+  XLSX.writeFile(wb,'yeongam_contiguous_groups_'+today()+'_v'+lastIdx()+'.xlsx');
+};
+
+// ---- 팝업
+const pop=$('pop');
+const overlay=new ol.Overlay({element:pop,positioning:'bottom-center',stopEvent:true});
+map.addOverlay(overlay);
+map.on('singleclick',e=>{
+  const f=map.forEachFeatureAtPixel(e.pixel,f=>f,{layerFilter:l=>l===vlayer||l===plyr,hitTolerance:4});
+  if(!f){pop.style.display='none';return}
+  const r=f.get('rec');
+  const ph=parcelHistory(HIST.versions,r.key);
+  pop.innerHTML='<b>'+r.e+' '+r.r+' '+r.j+'</b> ('+r.k+')<br>면적 '+r.a.toLocaleString()+'㎡ ('+py(r).toLocaleString()+'평)<br>소유주 '+(r.o||'-')+'<br>계약 <b>'+ST[r.s]+'</b>'+(r.dt?' ('+r.dt+')':'')+'<br>'+
+    (r.d?'<span class="tag">'+r.d+'단지</span>':'')+(r.b?'<span class="tag">EBL#'+r.b+'</span>':'')+(!r.d&&!r.b?'<span class="tag">허가신청 범위 밖</span>':'')+
+    (ROLE!=='admin'?'':ph.length?'<hr style="margin:4px 0"><b>변경 이력</b><br>'+ph.slice(-8).map(h=>'v'+h.v+' '+h.recv+': '+h.text).join('<br>'):'<br><span class="small">변경 이력 없음</span>');
+  if(cgOf[r.key]){const g=cgOf[r.key];pop.innerHTML+='<hr style="margin:4px 0"><b style="color:'+g.col+'">연접'+g.id+'</b> '+g.n+'필지 · '+Math.round(g.a).toLocaleString()+'㎡ ('+(g.a/1e4).toFixed(2)+'ha, '+g.mw.toFixed(2)+'MW)'}
+  pop.innerHTML+='<br><a href="#" id="popown">이 토지주 필지만 보기</a>';
+  const pa=pop.querySelector('#popown');if(pa)pa.onclick=ev=>{ev.preventDefault();$('omode').value='only';ownerMode='only';selectOwner(ownerOf(r),true)};
+  const g0=f.getGeometry();
+  const pos=geo[r.key]?ol.proj.fromLonLat(geo[r.key]):(g0.getCoordinates?g0.getCoordinates():(()=>{const x=g0.getExtent();return [(x[0]+x[2])/2,(x[1]+x[3])/2]})());
+  pop.style.display='block';overlay.setPosition(pos);
+});
+applyData();
+
+// ================= 로그인 / 암호화 데이터 불러오기 / GitHub 저장 =================
+const DATAFILE='data.enc.json';
+let APW='',lastSaved='';
+function repoInfo(){
+  let r=ls.get('yam_repo')||'';
+  if(!r&&/\.github\.io$/.test(location.hostname)){const o=location.hostname.split('.')[0],n=location.pathname.split('/')[1];if(n)r=o+'/'+n}
+  return r;
+}
+const getTok=()=>ss.get('yam_tok')||ls.get('yam_tok')||'';
+function updateSstat(){$('sstat').textContent=dirty?'● 저장 안 된 변경 있음':(lastSaved?'저장됨 '+lastSaved:'')}
+const setMsg=h=>{$('smsg').innerHTML=h};
+const ghH=tok=>({Authorization:'Bearer '+tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
+async function ghErr(r){let m='';try{m=(await r.json()).message||''}catch(e){}return r.status+(r.status===401?' 토큰이 올바르지 않거나 만료되었습니다':r.status===403||r.status===404?' 저장소 이름 또는 토큰 권한(Contents: Read and write)을 확인하세요':'')+(m?' ('+m+')':'')}
+async function fetchEnvelope(fresh){
+  let bytes;const repo=repoInfo(),tok=getTok();
+  if(fresh&&repo&&tok){
+    try{const r=await fetch('https://api.github.com/repos/'+repo+'/contents/'+DATAFILE+'?ref=main',{headers:Object.assign(ghH(tok),{Accept:'application/vnd.github.raw+json'}),cache:'no-store'});
+      if(r.ok)bytes=new Uint8Array(await r.arrayBuffer())}catch(e){}
+  }
+  if(!bytes){
+    const r=await fetch(DATAFILE+'?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error('데이터 파일을 불러오지 못했습니다 ('+r.status+')');
+    bytes=new Uint8Array(await r.arrayBuffer());
+  }
+  return {env:JSON.parse(new TextDecoder().decode(bytes)),sha:await gitBlobSha(bytes)};
+}
+async function tryLogin(pw){
+  const {env,sha}=await fetchEnvelope(false);
+  let role,st;
+  try{st=await vaultDecrypt(env.admin,pw);role='admin'}
+  catch(e){if(!e.bad)throw e;try{st=await vaultDecrypt(env.viewer,pw);role='viewer'}catch(e2){if(e2.bad)return null;throw e2}}
+  loadedSha=sha;
+  if(role==='admin'&&getTok()&&repoInfo()){      // 관리자는 가능하면 GitHub에서 최신본을 직접 받음 (페이지 반영 지연 방지)
+    try{const f=await fetchEnvelope(true);if(f.sha!==sha){st=await vaultDecrypt(f.env.admin,pw);loadedSha=f.sha}}catch(e){}
+  }
+  return {role,st};
+}
+const withKeys=a=>{(a||[]).forEach(r=>{r.key=r.e+'|'+r.r+'|'+r.j});return a};
+function loadState(role,st,pw){
+  ROLE=role;
+  if(role==='admin'){
+    HIST={v0:withKeys(st.hist.v0),versions:st.hist.versions};DATA=withKeys(st.cur);
+    geo=st.geo||{};failed=st.failed||[];polys=st.polys||{};polyFail=st.polyFail||[];CFG=st.cfg||{key:'',dom:''};VPW=st.viewerPw||'';APW=pw;
+    $('repo').value=repoInfo();$('tok').value=getTok();$('tokkeep').checked=!!ls.get('yam_tok');
+  }else{
+    DATA=withKeys(st.cur);HIST={v0:DATA,versions:[{label:st.label||'현황',note:'',recv:st.asof||'',savedAt:'',delta:null}]};
+    geo=st.geo||{};failed=[];polys=st.polys||{};polyFail=[];CFG=st.cfg||{key:'',dom:''};
+  }
+  document.body.classList.add(role==='admin'?'admin':'viewer');
+  $('key').value=CFG.key||'';$('dom').value=CFG.dom||'';
+  defaultCmp();applyMap();applyData();
+  const pts=DATA.filter(r=>geo[r.key]).map(r=>ol.proj.fromLonLat(geo[r.key]));
+  if(pts.length){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);view.fit([Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)],{padding:[40,40,40,40],maxZoom:15})}
+  $('login').style.display='none';updateSstat();
+}
+async function doLogin(pw,fromSession){
+  $('pwmsg').textContent='확인 중…';
+  try{
+    if(!window.crypto||!crypto.subtle)throw new Error('이 주소에서는 암호화 기능을 쓸 수 없습니다. https:// 또는 localhost 주소로 여세요.');
+    const r=await tryLogin(pw);
+    if(!r){$('pwmsg').innerHTML='<span class="bad">비밀번호가 맞지 않습니다.</span>';ss.del('yam_pw');return}
+    if($('pwkeep').checked)ss.set('yam_pw',pw);
+    loadState(r.role,r.st,pw);
+  }catch(e){$('pwmsg').innerHTML='<span class="bad">'+e.message+'</span>';if(fromSession)ss.del('yam_pw')}
+}
+$('pwgo').onclick=()=>doLogin($('pw').value);
+$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin($('pw').value)});
+$('repo').onchange=()=>ls.set('yam_repo',$('repo').value.trim());
+$('tok').onchange=()=>{const v=$('tok').value.trim();ss.set('yam_tok',v);if($('tokkeep').checked)ls.set('yam_tok',v);else ls.del('yam_tok')};
+$('tokkeep').onchange=()=>$('tok').onchange();
+
+const adminState=()=>({v:1,hist:{v0:HIST.v0,versions:HIST.versions},cur:DATA,geo,failed,polys,polyFail,cfg:CFG,viewerPw:VPW,savedAt:new Date().toISOString()});
+const viewerState=()=>{const L=HIST.versions[lastIdx()];return {v:1,cur:DATA,geo,polys,cfg:CFG,asof:L.recv,label:L.label,savedAt:new Date().toISOString()}};
+async function saveToGitHub(auto){
+  if(saving||ROLE!=='admin')return;
+  const repo=($('repo').value||repoInfo()).trim(),tok=getTok();
+  if(!repo||!tok){setMsg('<span class="bad">저장소 이름(계정/저장소)과 GitHub 토큰을 입력하세요.</span>');return}
+  ls.set('yam_repo',repo);
+  if(!VPW||!APW){setMsg('<span class="bad">비밀번호가 설정되어 있지 않습니다. [비밀번호 변경]을 먼저 하세요.</span>');return}
+  saving=true;$('gsave').disabled=true;clearTimeout(saveTimer);setMsg('저장 중…');
+  try{
+    const env={format:1,updated:new Date().toISOString(),admin:await vaultEncrypt(adminState(),APW),viewer:await vaultEncrypt(viewerState(),VPW)};
+    const bytes=new TextEncoder().encode(JSON.stringify(env));
+    const url='https://api.github.com/repos/'+repo+'/contents/'+DATAFILE;
+    let r=await fetch(url+'?ref=main',{headers:ghH(tok),cache:'no-store'}),sha=null;
+    if(r.ok)sha=(await r.json()).sha;else if(r.status!==404)throw new Error(await ghErr(r));
+    if(sha&&loadedSha&&sha!==loadedSha){
+      if(auto)throw new Error('다른 곳에서 먼저 저장한 내용이 있어 자동 저장을 멈췄습니다. [GitHub에 저장]을 눌러 확인하세요.');
+      if(!confirm('다른 컴퓨터(또는 탭)에서 먼저 저장한 내용이 있습니다.\n그대로 저장하면 그 변경이 덮어써집니다. 계속할까요?\n\n취소 후 새로고침하면 최신 내용을 받을 수 있습니다(지금 작업분은 사라집니다).'))throw new Error('저장을 취소했습니다.');
+    }
+    r=await fetch(url,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},ghH(tok)),body:JSON.stringify({message:'data update '+new Date().toISOString().slice(0,16)+(auto?' (auto)':''),content:b64Bytes(bytes),sha:sha||undefined,branch:'main'})});
+    if(!r.ok)throw new Error(await ghErr(r));
+    loadedSha=(await r.json()).content.sha;dirty=false;
+    const d=new Date();lastSaved=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    setMsg('<span class="ok">GitHub에 저장했습니다.</span> 일반 사용자 화면에는 1~2분 뒤 반영됩니다.');
+  }catch(e){setMsg('<span class="bad">저장 실패: '+e.message+'</span>')}
+  finally{saving=false;$('gsave').disabled=false;updateSstat()}
+}
+$('gsave').onclick=()=>saveToGitHub(false);
+$('chpw').onclick=async()=>{
+  const a=prompt('새 관리자 비밀번호 (바꾸지 않으려면 비워 두세요, 6자 이상)','');if(a===null)return;
+  const v=prompt('새 일반 사용자 비밀번호 (바꾸지 않으려면 비워 두세요, 6자 이상)','');if(v===null)return;
+  const na=a||APW,nv=v||VPW;
+  if((a&&a.length<6)||(v&&v.length<6)){setMsg('<span class="bad">비밀번호는 6자 이상이어야 합니다.</span>');return}
+  if(na===nv){setMsg('<span class="bad">관리자와 일반 사용자 비밀번호는 서로 달라야 합니다.</span>');return}
+  APW=na;VPW=nv;ss.del('yam_pw');dirty=true;await saveToGitHub(false);
+  setMsg($('smsg').innerHTML+'<br>비밀번호를 바꾸었습니다. 다시 로그인할 때 새 비밀번호를 쓰세요.');
+};
+$('logout').onclick=()=>{if(dirty&&!confirm('저장되지 않은 변경이 있습니다. 그래도 나갈까요?'))return;dirty=false;ss.del('yam_pw');location.reload()};
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+if(ss.get('yam_pw'))doLogin(ss.get('yam_pw'),true);
+</script>
+</body>
+</html>
