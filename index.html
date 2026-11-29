@@ -3,13 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>영암 삼호.미암 염해간척지 태양광 사업부지 관리시스템</title>
+<title>영암 삼호.미암 염해간척지 태양광 사업부지 관리</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@9.2.4/ol.css">
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:13px;color:#222;display:flex;height:100vh}
   #side{width:340px;flex:none;overflow:auto;padding:12px;border-right:1px solid #ddd;background:#fafafa}
   #map{flex:1;position:relative}
+  body.sidehide #side{display:none}
+  #sidetog{position:absolute;left:0;top:50%;z-index:30;width:20px;height:60px;margin-top:-30px;padding:0;border:1px solid #888;border-left:0;border-radius:0 8px 8px 0;background:#fff;cursor:pointer;font-size:13px;box-shadow:1px 1px 4px rgba(0,0,0,.25)}
+  #sidetog:hover{background:#eef4ff}
   h1{font-size:15px;margin:0 0 8px}
   fieldset{border:1px solid #ddd;border-radius:6px;margin:0 0 10px;padding:8px;background:#fff}
   legend{font-weight:600;padding:0 4px}
@@ -70,7 +73,7 @@
 </head>
 <body>
 <div id="login"><div class="box">
-  <h2><span style="font-size:12px;color:#555;font-weight:600">LS일렉트릭 SE사업부</span><br>영암 삼호.미암 염해간척지 태양광 사업부지 관리시스템</h2>
+  <h2><span style="font-size:12px;color:#555;font-weight:600">LS일렉트릭 SE사업부</span><br>영암 삼호.미암 염해간척지 태양광 사업부지 관리</h2>
   <div class="small">비밀번호를 입력하세요. 비밀번호에 따라 관리자 또는 일반 화면이 열립니다.</div>
   <div class="rolesel">
     <label><input type="radio" name="role" value="viewer" checked> 일반 사용자</label>
@@ -83,7 +86,7 @@
   <div id="pwmsg" class="small" style="margin-top:8px"></div>
 </div></div>
 <div id="side">
-  <h1><span style="display:block;font-size:12px;color:#555;font-weight:600">LS일렉트릭 SE사업부</span>영암 삼호.미암 염해간척지 태양광 사업부지 관리시스템 <span id="rolebadge"></span><button id="swrole" type="button"></button> <span id="adminTel" class="small"></span></h1>
+  <h1><span style="display:block;font-size:12px;color:#555;font-weight:600">LS일렉트릭 SE사업부</span>영암 삼호.미암 염해간척지 태양광 사업부지 관리 <span id="rolebadge"></span><button id="swrole" type="button"></button> <span id="adminTel" class="small"></span></h1>
   <div id="src" style="margin-bottom:6px;font-size:13px"></div>
   <div id="notes" style="display:none;margin-bottom:8px;border:1px solid #e0b4b4;background:#fff6f6;border-radius:6px;padding:6px 8px;font-size:12px;line-height:1.5"></div>
 
@@ -258,7 +261,7 @@
   <div id="ogrid"></div>
   <div id="ofoot"></div>
 </div>
-<div id="map"><div id="msearch"><input type="text" id="aq" placeholder="주소·지번 (예: 망산리 123-4)"> <button id="ago">검색</button><div class="ext"><button id="kmap" title="현재 지도 위치를 카카오맵에서 열기">카카오맵</button><button id="nmap" title="현재 지도 위치를 네이버지도에서 열기">네이버지도</button></div><div id="amsg"></div></div><div id="pop" style="display:none"></div></div>
+<div id="map"><button id="sidetog" type="button" title="왼쪽 메뉴 접기/펼치기">◀</button><div id="msearch"><input type="text" id="aq" placeholder="주소·지번 (예: 망산리 123-4)"> <button id="ago">검색</button><div class="ext"><button id="kmap" title="현재 지도 위치를 카카오맵에서 열기">카카오맵</button><button id="nmap" title="현재 지도 위치를 네이버지도에서 열기">네이버지도</button></div><div id="amsg"></div></div><div id="pop" style="display:none"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/ol@9.2.4/dist/ol.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -1268,7 +1271,7 @@ function renderNotes(){
   const ta=$('notesTxt');if(ta)ta.oninput=()=>{CFG.notes=ta.value;markDirty()};
 }
 function showTel(){
-  const v=String(CFG.phone||'').replace(/[^0-9+\-\s()]/g,'').trim(),el=$('adminTel');
+  const v=String(CFG.phone||'010-7577-1509').replace(/[^0-9+\-\s()]/g,'').trim(),el=$('adminTel');
   el.innerHTML=v?'· 관리자 문의 <a href="tel:'+v.replace(/[^0-9+]/g,'')+'" style="color:#0b5fff;text-decoration:none">☎ '+esc(v)+'</a>':'';
 }
 function PPM(){const v=+CFG.ppm;return v>=100?v:2000}
@@ -1635,6 +1638,10 @@ function setPreview(on){
   Object.keys(styleCache).forEach(k=>delete styleCache[k]);
   buildCgView();renderSaved();renderNotes();refilter();vsrc.changed();psrc.changed();csrc.changed();pop.style.display='none';
 }
+$('sidetog').onclick=()=>{
+  const h=document.body.classList.toggle('sidehide');$('sidetog').textContent=h?'▶':'◀';
+  setTimeout(()=>{try{map.updateSize()}catch(e){}},50);
+};
 function updateSwitch(){
   const b=$('swrole');if(!b)return;
   b.textContent=ROLE!=='admin'?'🔑 관리자로 전환':PREVIEW?'↩ 관리자 화면으로':'👁 일반 사용자 화면으로';
