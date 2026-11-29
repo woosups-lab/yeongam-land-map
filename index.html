@@ -101,6 +101,8 @@
     <button class="primary" id="geo">변환 시작 / 이어하기</button>
     <button id="stop">중지</button>
     <button id="diag">연결 진단 (안 될 때 눌러보세요)</button>
+    <button id="flist">변환 실패 필지 보기</button>
+    <div id="fbox" class="small"></div>
     <div id="dmsg" class="small"></div>
     <div id="prog"><div></div></div>
     <div id="gmsg" class="small">변환 전</div>
@@ -1044,6 +1046,10 @@ $('diag').onclick=async()=>{
       im.src='https://api.vworld.kr/req/wmts/1.0.0/'+encodeURIComponent(key)+'/Satellite/10/410/873.jpeg'});
   }
   D.innerHTML=out.join('');
+};
+$('flist').onclick=()=>{
+  const rs=DATA.filter(r=>failed.includes(r.key));
+  $('fbox').innerHTML=rs.length?'<b>찾지 못한 필지 '+rs.length+'개</b><br>'+rs.map(r=>'• '+r.e+' '+(r.r||'<span class="bad">(리 없음)</span>')+' '+r.j+' · '+r.k+' · '+r.a.toLocaleString()+'㎡ · '+(r.o||'-')+' · '+ST[r.s]).join('<br>')+'<br><span class="small">엑셀의 주소·지번을 확인해 고친 뒤 다시 올리면 이 필지만 다시 변환합니다.</span>':'변환 실패 필지가 없습니다.';
 };
 $('geo').onclick=runGeo;$('stop').onclick=()=>{running=false;runningP=false;$('gmsg').textContent='중지됨';$('pmsg').textContent='중지됨'};
 $('reset').onclick=()=>{if(confirm('저장된 좌표 변환 결과를 모두 지웁니다.')){geo={};failed=[];saveGeo();buildFeatures();$('gmsg').textContent='초기화됨'}};
