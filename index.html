@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>영암 삼호·미암 염해간척지 토지관리시스템</title>
+<title>영암 삼호.미암 염해간척지 태양광 사업부지 관리시스템</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@9.2.4/ol.css">
 <style>
   *{box-sizing:border-box}
@@ -68,7 +68,7 @@
 </head>
 <body>
 <div id="login"><div class="box">
-  <h2><span style="font-size:12px;color:#555;font-weight:600">LS일렉트릭 SE사업부</span><br>영암 삼호·미암 염해간척지 토지관리시스템</h2>
+  <h2><span style="font-size:12px;color:#555;font-weight:600">LS일렉트릭 SE사업부</span><br>영암 삼호.미암 염해간척지 태양광 사업부지 관리시스템</h2>
   <div class="small">비밀번호를 입력하세요. 비밀번호에 따라 관리자 또는 일반 화면이 열립니다.</div>
   <div class="rolesel">
     <label><input type="radio" name="role" value="viewer" checked> 일반 사용자</label>
@@ -80,8 +80,9 @@
   <div id="pwmsg" class="small" style="margin-top:8px"></div>
 </div></div>
 <div id="side">
-  <h1><span style="display:block;font-size:12px;color:#555;font-weight:600">LS일렉트릭 SE사업부</span>영암 삼호·미암 염해간척지 토지관리시스템 <span id="rolebadge"></span> <span id="adminTel" class="small"></span></h1>
-  <div class="small" id="src" style="margin-bottom:8px"></div>
+  <h1><span style="display:block;font-size:12px;color:#555;font-weight:600">LS일렉트릭 SE사업부</span>영암 삼호.미암 염해간척지 태양광 사업부지 관리시스템 <span id="rolebadge"></span> <span id="adminTel" class="small"></span></h1>
+  <div id="src" style="margin-bottom:6px;font-size:13px"></div>
+  <div id="notes" style="display:none;margin-bottom:8px;border:1px solid #e0b4b4;background:#fff6f6;border-radius:6px;padding:6px 8px;font-size:12px;line-height:1.5"></div>
 
   <div id="abar">
     <b>관리자</b> <span id="sstat" class="small"></span>
@@ -561,6 +562,7 @@ const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set
 let PREVIEW=false,ROLE='',CFG={key:'',dom:''},VPW='',loadedSha=null,dirty=false,saving=false,saveTimer=null;
 let geo={},failed=[];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let VER=null,SAVEDAT='';
 let HIST={v0:[],versions:[{label:'(데이터 없음)',note:'',recv:'',savedAt:'',delta:null}]};
 let DATA=[],DIFF={added:[],removed:[],changed:[]},chgKeys=new Set(),CMP={a:0,b:0};
 // 변경이 생기면 "저장 안 됨" 표시 후 자동 저장 예약 (관리자만)
@@ -885,7 +887,9 @@ function zoomTo(key){
 function applyData(){
   recompute();refreshRegions();refreshOwners();buildFeatures();renderVersions();renderDiff();
   const L=HIST.versions[lastIdx()];
-  $('src').innerHTML='현재 데이터: <b>v'+lastIdx()+'</b> ('+L.recv+', '+L.label+') · '+DATA.length.toLocaleString()+'필지';
+  const vn=(ROLE==='admin'||VER==null)?lastIdx():VER;
+  $('src').innerHTML='데이터 버전 <b>v'+vn+'</b>'+(vn===0?' (최초 기준)':'')+' · 엑셀 수신 '+esc(L.recv||'-')+' · '+esc(L.label||'')+' · '+DATA.length.toLocaleString()+'필지'+(SAVEDAT?' · 최종 저장 '+esc(SAVEDAT):'');
+  renderNotes();
 }
 $('cmpgo').onclick=()=>{CMP={a:+$('cmpA').value,b:+$('cmpB').value};applyData()};
 
@@ -1076,6 +1080,7 @@ async function runGeo(){
   else $('gmsg').textContent='완료: 성공 '+ok+' / 실패(지번을 찾지 못함) '+failed.length+' 필지';
   running=false;
   const ext=vsrc.getExtent();if(isFinite(ext[0]))view.fit(ext,{padding:[40,40,40,40],maxZoom:16});
+  renderNotes();
 }
 // ---- 필지 경계(면) 가져오기: 좌표점이 속한 연속지적도 필지를 조회
 let runningP=false;
@@ -1243,6 +1248,23 @@ $('csvfile').addEventListener('change',ev=>{
 
 
 // ---- 연접 분석
+function renderNotes(){
+  const box=$('notes');if(!box)return;
+  const rs=DATA.filter(r=>failed.includes(r.key)),ed=canEdit(),memo=(CFG.notes||'').trim();
+  if(!rs.length&&!memo&&!ed){box.style.display='none';return}
+  box.style.display='block';
+  let h='<b>⚠ 부지 특이사항</b>';
+  if(rs.length){
+    h+='<div style="margin-top:3px"><b>주소 불일치로 지도에 표시되지 않는 필지 '+rs.length+'건</b><br><span class="small">엑셀의 소재지·지번으로 지도에서 위치를 찾지 못했습니다. 주소 확인 후 바로잡을 예정입니다.</span></div>';
+    h+=rs.map(r=>'<div style="margin-top:2px">• '+esc(r.e)+' '+(r.r?esc(r.r):'<b style="color:#c00">(리 정보 없음)</b>')+' '+esc(r.j)+' · '+esc(r.k)+' · '+r.a.toLocaleString()+'㎡ · '+esc(r.o||'소유주 미상')+' · '+ST[r.s]+'</div>').join('');
+  }else{
+    h+='<div class="small" style="margin-top:3px">현재 지도에 표시되지 않는 필지는 없습니다.</div>';
+  }
+  if(ed)h+='<textarea id="notesTxt" rows="3" placeholder="부지 관련 특이사항 메모 (모든 사용자에게 보입니다)" style="width:100%;box-sizing:border-box;margin-top:4px">'+esc(CFG.notes||'')+'</textarea>';
+  else if(memo)h+='<div style="white-space:pre-wrap;margin-top:4px;border-top:1px dotted #d9b4b4;padding-top:3px">'+esc(memo)+'</div>';
+  box.innerHTML=h;
+  const ta=$('notesTxt');if(ta)ta.oninput=()=>{CFG.notes=ta.value;markDirty()};
+}
 function showTel(){
   const v=String(CFG.phone||'').replace(/[^0-9+\-\s()]/g,'').trim(),el=$('adminTel');
   el.innerHTML=v?'· 관리자 문의 <a href="tel:'+v.replace(/[^0-9+]/g,'')+'" style="color:#0b5fff;text-decoration:none">☎ '+esc(v)+'</a>':'';
@@ -1546,11 +1568,11 @@ function loadState(role,st,pw){
   ROLE=role;
   if(role==='admin'){
     HIST={v0:withKeys(st.hist.v0),versions:st.hist.versions};DATA=withKeys(st.cur);
-    geo=st.geo||{};failed=st.failed||[];polys=st.polys||{};polyFail=st.polyFail||[];CFG=st.cfg||{key:'',dom:''};SAVED=normSaved(st.cgs);SELSETS=new Set();VPW=st.viewerPw||'';APW=pw;
+    geo=st.geo||{};failed=st.failed||[];polys=st.polys||{};polyFail=st.polyFail||[];CFG=st.cfg||{key:'',dom:''};SAVED=normSaved(st.cgs);SELSETS=new Set();VER=null;SAVEDAT=(st.savedAt||'').slice(0,10);VPW=st.viewerPw||'';APW=pw;
     $('repo').value=repoInfo();$('tok').value=getTok();if(st.tok&&!getTok()){ss.set('yam_tok',st.tok);$('tok').value=st.tok}$('tokkeep').checked=!!ls.get('yam_tok');
   }else{
     DATA=withKeys(st.cur);HIST={v0:DATA,versions:[{label:st.label||'현황',note:'',recv:st.asof||'',savedAt:'',delta:null}]};
-    geo=st.geo||{};failed=[];polys=st.polys||{};polyFail=[];CFG=st.cfg||{key:'',dom:''};SAVED=normSaved(st.cgs);SELSETS=new Set();
+    geo=st.geo||{};failed=st.failed||[];polys=st.polys||{};polyFail=[];CFG=st.cfg||{key:'',dom:''};SAVED=normSaved(st.cgs);SELSETS=new Set();VER=st.ver==null?null:st.ver;SAVEDAT=(st.savedAt||'').slice(0,10);
   }
   document.body.classList.add(role==='admin'?'admin':'viewer');
   $('key').value=CFG.key||'';$('dom').value=CFG.dom||'';$('cppm').value=PPM();$('aphone').value=CFG.phone||'';showTel();
@@ -1579,7 +1601,7 @@ $('tok').onchange=()=>{const v=$('tok').value.trim();ss.set('yam_tok',v);if($('t
 $('tokkeep').onchange=()=>$('tok').onchange();
 
 const adminState=()=>({v:1,hist:{v0:HIST.v0,versions:HIST.versions},cur:DATA,geo,failed,polys,polyFail,cfg:CFG,cgs:SAVED,viewerPw:VPW,tok:getTok(),savedAt:new Date().toISOString()});
-const viewerState=()=>{const L=HIST.versions[lastIdx()];return {v:1,cur:DATA,geo,polys,cfg:CFG,cgs:SAVED,asof:L.recv,label:L.label,savedAt:new Date().toISOString()}};
+const viewerState=()=>{const L=HIST.versions[lastIdx()];return {v:1,cur:DATA,geo,polys,cfg:CFG,cgs:SAVED,failed,ver:lastIdx(),asof:L.recv,label:L.label,savedAt:new Date().toISOString()}};
 async function saveToGitHub(auto){
   if(saving||ROLE!=='admin')return;
   const repo=($('repo').value||repoInfo()).trim(),tok=getTok();
@@ -1609,7 +1631,7 @@ function setPreview(on){
   PREVIEW=on;document.body.classList.toggle('preview',on);
   const rb=$('rolebadge');rb.textContent=on?'일반 사용자 화면 (미리보기)':'관리자';rb.className=on?'v':'a';
   Object.keys(styleCache).forEach(k=>delete styleCache[k]);
-  buildCgView();renderSaved();refilter();vsrc.changed();psrc.changed();csrc.changed();pop.style.display='none';
+  buildCgView();renderSaved();renderNotes();refilter();vsrc.changed();psrc.changed();csrc.changed();pop.style.display='none';
 }
 $('pvon').onclick=()=>setPreview(true);$('pvoff').onclick=()=>setPreview(false);
 $('gsave').onclick=()=>saveToGitHub(false);
