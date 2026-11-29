@@ -208,6 +208,8 @@
     </label>
     <label>허용 이격(m) <input type="number" id="cgap" value="10" min="0" max="50" step="1" style="width:56px">
       <span class="small">0 = 경계가 맞닿은 것만. 농로·수로 폭만큼 떨어져 있어도 연접으로 간주</span></label>
+    <label>최소 면적(㎡) <input type="number" id="cmin" value="10000" min="0" step="1000" style="width:80px">
+      <span class="small">연접 그룹 합계가 이 면적 이상일 때만 표시 (염해부지 발전사업허가: 10,000㎡ 이상)</span></label>
     <label><input type="checkbox" id="cshow" checked>연접 그룹 굵은 선 + 면적 표시</label>
     <button class="primary" id="crun">연접 분석 실행</button>
     <div id="cmsg" class="small">필지 경계를 가져온 뒤 실행하세요</div>
@@ -1207,6 +1209,8 @@ $('csvfile').addEventListener('change',ev=>{
 
 // ---- 연접 분석
 let cOn=false,cGroups=[],cgOf={};
+const cMin=()=>Math.max(0,+$('cmin').value||0);
+const cShown=()=>cGroups.filter(g=>g.n>=2&&g.a>=cMin());
 const CCOL=['#e6194b','#0b5fff','#7b2cbf','#00897b','#ef6c00','#6d4c41','#c2185b','#2e7d32'];
 const csrc=new ol.source.Vector();
 const clyr=new ol.layer.Vector({source:csrc,zIndex:30,style:f=>{
@@ -1229,10 +1233,10 @@ function runContig(quiet){
     return {members:ks,n:ks.length,a,p,mw:p/1800,sa,owners:new Set(rs.map(ownerOf)).size,ctr:cx==null?null:[cx,cy],loc:rs[0].e+' '+(rs[0].r||'')};
   }).sort((x,y)=>y.a-x.a);
   cGroups.forEach((g,i)=>{g.id=i+1;g.col=CCOL[i%CCOL.length]});
-  cgOf={};cGroups.filter(g=>g.n>=2).forEach(g=>g.members.forEach(k=>cgOf[k]=g));
+  cgOf={};cShown().forEach(g=>g.members.forEach(k=>cgOf[k]=g));
   csrc.clear();
   const fs=[];
-  cGroups.filter(g=>g.n>=2&&g.ctr).forEach(g=>{
+  cShown().filter(g=>g.ctr).forEach(g=>{
     const f=new ol.Feature(new ol.geom.Point(ol.proj.fromLonLat(g.ctr)));
     f.set('grp',g);f.set('txt','연접'+g.id+' · '+g.n+'필지\n'+Math.round(g.a).toLocaleString()+'㎡ ('+(g.a/1e4).toFixed(2)+'ha)\n'+g.p.toLocaleString()+'평 · '+g.mw.toFixed(2)+'MW');
     fs.push(f);
@@ -1243,10 +1247,10 @@ function runContig(quiet){
   renderContig(tgt.length,withP.length,quiet);
 }
 function renderContig(nT,nP,quiet){
-  const multi=cGroups.filter(g=>g.n>=2),single=cGroups.length-multi.length;
+  const multi=cShown(),all2=cGroups.filter(g=>g.n>=2),small=all2.length-multi.length,single=cGroups.length-all2.length;
   const inMulti=multi.reduce((s,g)=>s+g.n,0);
   $('cmsg').innerHTML='대상 '+nT+'필지 중 경계 확보 '+nP+'필지'+(nT>nP?' (<span class="bad">'+(nT-nP)+'필지는 경계가 없어 제외</span>)':'')+
-    '<br>연접 그룹 <b>'+multi.length+'개</b> ('+inMulti+'필지) · 단독 필지 '+single+'개 · 허용 이격 '+($('cgap').value||0)+'m';
+    '<br>연접 그룹 <b>'+multi.length+'개</b> ('+inMulti+'필지, 합계 '+(multi.reduce((s,g)=>s+g.a,0)/1e4).toFixed(2)+'ha) · 기준 '+cMin().toLocaleString()+'㎡ 이상만 표시<br><span class="small">기준 미달 연접 그룹 '+small+'개와 단독 필지 '+single+'개는 제외 · 허용 이격 '+($('cgap').value||0)+'m</span>';
   $('clist').innerHTML=multi.map(g=>'<div data-g="'+g.id+'" style="padding:3px 0;border-bottom:1px solid #eee;cursor:pointer"><span style="display:inline-block;width:10px;height:10px;background:'+g.col+';margin-right:4px"></span><b>연접'+g.id+'</b> '+g.loc+' · '+g.n+'필지<br>&nbsp;&nbsp;'+Math.round(g.a).toLocaleString()+'㎡ · '+(g.a/1e4).toFixed(2)+'ha · '+g.p.toLocaleString()+'평 · '+g.mw.toFixed(2)+'MW</div>').join('');
   $('clist').querySelectorAll('[data-g]').forEach(d=>d.onclick=()=>zoomGroup(+d.dataset.g));
 }
@@ -1257,10 +1261,11 @@ function zoomGroup(id){
   if(b)view.fit(b,{padding:[80,80,80,80],maxZoom:18,duration:400});
 }
 $('crun').onclick=()=>runContig();
+$('cmin').addEventListener('change',()=>{if(cOn)runContig(true)});
 $('cshow').addEventListener('change',()=>{Object.keys(styleCache).forEach(k=>{if(k[0]==='p')delete styleCache[k]});psrc.changed();csrc.changed()});
 $('cxls').onclick=()=>{
   if(!cGroups.length){$('cmsg').textContent='먼저 [연접 분석 실행]을 누르세요.';return}
-  const wb=XLSX.utils.book_new(),multi=cGroups.filter(g=>g.n>=2);
+  const wb=XLSX.utils.book_new(),multi=cShown();
   const rows=[['연접그룹','대표 지역','필지수','토지주 수','면적(㎡)','면적(ha)','평','MW환산(1,800평/MW)','계약완료(㎡)','계약예정(㎡)','미계약(㎡)']];
   multi.forEach(g=>rows.push(['연접'+g.id,g.loc,g.n,g.owners,Math.round(g.a*10)/10,+(g.a/1e4).toFixed(2),g.p,+g.mw.toFixed(2),g.sa[1],g.sa[2],g.sa[0]]));
   const ws=XLSX.utils.aoa_to_sheet(rows);ws['!autofilter']={ref:'A1:K'+rows.length};XLSX.utils.book_append_sheet(wb,ws,'연접그룹');
