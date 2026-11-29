@@ -197,8 +197,9 @@
     <label>필지 표시 방식
       <select id="shape"><option value="poly">필지 면 색칠 (경계가 있으면 면, 없으면 점)</option><option value="both">면과 점 모두</option><option value="dot">점으로만</option></select>
     </label>
-    <label><input type="checkbox" id="lab">필지 옆에 이름 표시</label>
-    <select id="labt"><option value="o">토지주 이름</option><option value="j">지번</option><option value="oj">토지주 + 지번</option></select>
+    <b class="small">필지 위에 표시</b>
+    <label><input type="checkbox" id="labj">지번</label>
+    <label><input type="checkbox" id="labo">토지주 이름</label>
     <select id="labz"><option value="zoom">충분히 확대했을 때만 (겹침 방지)</option><option value="all">항상 표시</option></select>
   </fieldset>
 
@@ -651,8 +652,9 @@ function labelStyle(f){
   const r=f.get('rec');if(!visible(r))return null;
   if(selOwners.size&&ownerMode==='dim'&&!selOwners.has(ownerOf(r)))return null;
   if($('labz').value==='zoom'&&view.getZoom()<15)return null;
-  const m=$('labt').value,txt=m==='o'?ownerOf(r):(m==='j'?r.j:ownerOf(r)+'\n'+r.j);
-  return new ol.style.Style({text:new ol.style.Text({text:txt,font:'12px "Malgun Gothic",sans-serif',offsetY:-17,fill:new ol.style.Fill({color:'#ffffff'}),stroke:new ol.style.Stroke({color:'#000000',width:3}),overflow:false})});
+  const lj=$('labj').checked,lo=$('labo').checked;if(!lj&&!lo)return null;
+  const txt=lj&&lo?ownerOf(r)+'\n'+r.j:(lo?ownerOf(r):r.j);
+  return new ol.style.Style({text:new ol.style.Text({text:txt,font:'12px "Malgun Gothic",sans-serif',offsetY:0,fill:new ol.style.Fill({color:'#ffffff'}),stroke:new ol.style.Stroke({color:'#000000',width:3}),overflow:false})});
 }
 const llayer=new ol.layer.Vector({source:vsrc,declutter:true,zIndex:20,visible:false,style:labelStyle});
 map.addLayer(llayer);
@@ -812,8 +814,9 @@ $('omode').onchange=()=>{ownerMode=$('omode').value;refilter()};
 $('ocolor').onchange=()=>{colorMode=$('ocolor').value;buildOwnerColor();Object.keys(styleCache).forEach(k=>delete styleCache[k]);renderOwnerLegend();refilter()};
 $('ofit').onclick=fitOwner;
 $('oclear').onclick=()=>setOwners([],false);
-['lab','labt','labz'].forEach(id=>$(id).addEventListener('change',()=>{llayer.setVisible($('lab').checked);vsrc.changed()}));
-view.on('change:resolution',()=>{if($('lab').checked&&$('labz').value==='zoom')llayer.changed();if($('shape').value==='poly')vlayer.changed()});
+const labOn=()=>$('labj').checked||$('labo').checked;
+['labj','labo','labz'].forEach(id=>$(id).addEventListener('change',()=>{llayer.setVisible(labOn());vsrc.changed()}));
+view.on('change:resolution',()=>{if(labOn()&&$('labz').value==='zoom')llayer.changed();if($('shape').value==='poly')vlayer.changed()});
 $('shape').addEventListener('change',()=>{vsrc.changed();psrc.changed()});
 $('oxls').onclick=()=>{
   const st=ownerStats(),wb=XLSX.utils.book_new();
