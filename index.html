@@ -86,7 +86,7 @@
   <div id="pwmsg" class="small" style="margin-top:8px"></div>
 </div></div>
 <div id="side">
-  <h1><span style="display:block;font-size:12px;color:#555;font-weight:600">LS일렉트릭 SE사업부</span>영암 삼호.미암 염해간척지 태양광 사업부지 관리 <span id="rolebadge"></span><button id="swrole" type="button"></button> <span id="adminTel" class="small"></span></h1>
+  <h1><span style="display:block;font-size:12px;color:#555;font-weight:600">LS일렉트릭 SE사업부</span>영암 삼호.미암 염해간척지 태양광 사업부지 관리 <span id="rolebadge"></span><button id="swrole" type="button"></button><span id="adminTel" class="small" style="display:block;font-weight:400;margin-top:3px"></span></h1>
   <div id="src" style="margin-bottom:6px;font-size:13px"></div>
   <div id="notes" style="display:none;margin-bottom:8px;border:1px solid #e0b4b4;background:#fff6f6;border-radius:6px;padding:6px 8px;font-size:12px;line-height:1.5"></div>
 
@@ -1272,7 +1272,7 @@ function renderNotes(){
 }
 function showTel(){
   const v=String(CFG.phone||'010-7577-1509').replace(/[^0-9+\-\s()]/g,'').trim(),el=$('adminTel');
-  el.innerHTML=v?'· 관리자 문의 <a href="tel:'+v.replace(/[^0-9+]/g,'')+'" style="color:#0b5fff;text-decoration:none">☎ '+esc(v)+'</a>':'';
+  el.innerHTML=v?'관리자 문의 <a href="tel:'+v.replace(/[^0-9+]/g,'')+'" style="color:#0b5fff;text-decoration:none">☎ '+esc(v)+'</a>':'';
 }
 function PPM(){const v=+CFG.ppm;return v>=100?v:2000}
 let cOn=false,cGroups=[],cgOf={};
