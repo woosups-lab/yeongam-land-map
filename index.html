@@ -80,7 +80,7 @@
   <div id="pwmsg" class="small" style="margin-top:8px"></div>
 </div></div>
 <div id="side">
-  <h1><span style="display:block;font-size:12px;color:#555;font-weight:600">LS일렉트릭 SE사업부</span>영암 삼호·미암 염해간척지 토지관리시스템 <span id="rolebadge"></span></h1>
+  <h1><span style="display:block;font-size:12px;color:#555;font-weight:600">LS일렉트릭 SE사업부</span>영암 삼호·미암 염해간척지 토지관리시스템 <span id="rolebadge"></span> <span id="adminTel" class="small"></span></h1>
   <div class="small" id="src" style="margin-bottom:8px"></div>
 
   <div id="abar">
@@ -91,6 +91,7 @@
     <details class="adv"><summary>저장 설정 · 비밀번호</summary>
     <input type="text" id="repo" placeholder="GitHub 저장소 (예: woosups-lab/yeongam-land-map)">
     <input type="password" id="tok" placeholder="GitHub 토큰 (처음 한 번만 입력)" autocomplete="off">
+    <input type="text" id="aphone" placeholder="관리자 연락처 (예: 010-0000-0000, 모든 사용자 화면에 표시)">
     <div class="small">한 번 입력해 저장하면 토큰이 암호화되어 함께 보관됩니다. 다른 컴퓨터에서는 관리자 비밀번호만 입력하면 됩니다.</div>
     <label class="small"><input type="checkbox" id="tokkeep"> 이 컴퓨터에 토큰 기억</label>
     <button id="chpw">비밀번호 변경</button>
@@ -1242,6 +1243,10 @@ $('csvfile').addEventListener('change',ev=>{
 
 
 // ---- 연접 분석
+function showTel(){
+  const v=String(CFG.phone||'').replace(/[^0-9+\-\s()]/g,'').trim(),el=$('adminTel');
+  el.innerHTML=v?'· 관리자 문의 <a href="tel:'+v.replace(/[^0-9+]/g,'')+'" style="color:#0b5fff;text-decoration:none">☎ '+esc(v)+'</a>':'';
+}
 function PPM(){const v=+CFG.ppm;return v>=100?v:2000}
 let cOn=false,cGroups=[],cgOf={};
 const cMin=()=>Math.max(0,+$('cmin').value||0);
@@ -1385,6 +1390,7 @@ $('csaveall').onclick=saveCurrentSet;
 $('csellall').onclick=()=>{cShown().forEach(g=>CSEL.add(g.id));renderContig(cTn,cPn,true)};
 $('cselnone').onclick=()=>{CSEL=new Set();renderContig(cTn,cPn,true)};
 $('cclr').onclick=()=>{cOn=false;cGroups=[];buildCgView();$('clist').innerHTML='';$('cmsg').textContent='연접 표시를 해제했습니다. 다시 보려면 [연접 분석 실행]을 누르세요.'};
+$('aphone').addEventListener('change',()=>{CFG.phone=$('aphone').value.trim();markDirty();showTel()});
 $('cppm').addEventListener('change',()=>{
   const v=Math.round(+$('cppm').value);if(!(v>=100)){$('cppm').value=PPM();return}
   CFG.ppm=v;if(ROLE==='admin')markDirty();
@@ -1547,7 +1553,7 @@ function loadState(role,st,pw){
     geo=st.geo||{};failed=[];polys=st.polys||{};polyFail=[];CFG=st.cfg||{key:'',dom:''};SAVED=normSaved(st.cgs);SELSETS=new Set();
   }
   document.body.classList.add(role==='admin'?'admin':'viewer');
-  $('key').value=CFG.key||'';$('dom').value=CFG.dom||'';$('cppm').value=PPM();
+  $('key').value=CFG.key||'';$('dom').value=CFG.dom||'';$('cppm').value=PPM();$('aphone').value=CFG.phone||'';showTel();
   defaultCmp();applyMap();applyData();renderSaved();
   const pts=DATA.filter(r=>geo[r.key]).map(r=>ol.proj.fromLonLat(geo[r.key]));
   if(pts.length){const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);view.fit([Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)],{padding:[40,40,40,40],maxZoom:15})}
