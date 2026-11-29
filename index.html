@@ -863,6 +863,12 @@ async function geocode(r,key,dom){
   }
   throw lastErr;
 }
+let pausing=null;
+// 연결이 연속으로 실패하면 모든 작업자가 함께 쉬었다가(45초) 자동으로 다시 시도
+function pauseCool(setMsg,isRun,n){
+  if(!pausing)pausing=(async()=>{for(let s=45;s>0&&isRun();s--){setMsg('브이월드 연결이 불안정합니다. '+s+'초 쉬었다가 자동으로 다시 시도합니다 (자동 재시도 '+n+'/8)');await sleep(1000)}pausing=null})();
+  return pausing;
+}
 async function runGeo(){
   const key=$('key').value.trim(),dom=$('dom').value.trim();
   if(!key||!dom){$('gmsg').textContent='인증키와 서비스 URL을 먼저 입력하고 [지도 적용]을 누르세요.';return}
@@ -870,28 +876,34 @@ async function runGeo(){
   const todo=DATA.filter(r=>!geo[r.key]&&!failed.includes(r.key));
   const total=todo.length;
   if(!total){$('gmsg').textContent='변환할 필지가 없습니다 (성공 '+DATA.filter(r=>geo[r.key]).length+', 실패 '+failed.length+')';running=false;return}
-  let done=0,consec=0,skipped=0,i=0,stopMsg='';
+  let done=0,consec=0,skipped=0,i=0,stopMsg='',cool=0;const retry=[],tries={};
   $('gmsg').textContent='변환 중… 남은 '+total+'필지';
   async function worker(){
-    while(running&&i<todo.length){
-      const r=todo[i++];
+    while(running&&(i<todo.length||retry.length)){
+      if(pausing)await pausing;
+      const r=i<todo.length?todo[i++]:retry.shift();
       try{
         const p=await geocode(r,key,dom);
         if(p)geo[r.key]=p;else failed.push(r.key);
         consec=0;
       }catch(e){
         if(e.fatal){running=false;stopMsg='중단: '+e.message+' (키·서비스 URL·허용 API 확인)';break}
-        skipped++;consec++;           // 이번 회차에서는 건너뜀(실패로 기록하지 않음) → 다음 [이어하기]에서 다시 시도
-        if(consec>=12){running=false;stopMsg='중단: 네트워크 오류가 계속됩니다 ('+e.message+'). 잠시 후 [변환 시작 / 이어하기]를 다시 누르세요. 지금까지 결과는 저장되어 있습니다.';break}
+        tries[r.key]=(tries[r.key]||0)+1;consec++;
+        if(tries[r.key]<4)retry.push(r);else{skipped++;done++}
+        if(consec>=6){
+          if(cool>=8){running=false;stopMsg='중단: 네트워크 오류가 계속됩니다 ('+e.message+'). 잠시 후 [변환 시작 / 이어하기]를 다시 누르세요. 지금까지 결과는 저장되어 있습니다.';break}
+          cool++;saveGeo();await pauseCool(m=>{$('gmsg').textContent=m},()=>running,cool);consec=0;
+        }
+        await sleep(300);continue;
       }
       done++;
       if(done%20===0){saveGeo();buildFeatures()}
       $('prog').firstElementChild.style.width=(100*done/total)+'%';
       if(running)$('gmsg').textContent='변환 중… '+done+' / '+total+' (성공 누적 '+DATA.filter(x=>geo[x.key]).length+', 실패 '+failed.length+(skipped?', 재시도 대기 '+skipped:'')+')';
-      await sleep(80);
+      await sleep(200);
     }
   }
-  await Promise.all([worker(),worker(),worker()]);
+  await Promise.all([worker(),worker()]);
   saveGeo();buildFeatures();
   const ok=DATA.filter(x=>geo[x.key]).length,left=DATA.filter(x=>!geo[x.key]&&!failed.includes(x.key)).length;
   if(stopMsg)$('gmsg').textContent=stopMsg+' (성공 '+ok+' / 남음 '+left+')';
@@ -941,11 +953,12 @@ async function runPoly(){
   const todo=DATA.filter(r=>geo[r.key]&&!polys[r.key]&&!polyFail.includes(r.key));
   const total=todo.length;
   if(!total){const noGeo=DATA.filter(r=>!geo[r.key]).length;$('pmsg').textContent='가져올 필지가 없습니다 (경계 확보 '+Object.keys(polys).length+', 불일치·미발견 '+polyFail.length+(noGeo?', 좌표 변환 전 '+noGeo:'')+')';runningP=false;return}
-  let done=0,consec=0,skipped=0,i=0,mism=0,none=0,stopMsg='';
+  let done=0,consec=0,skipped=0,i=0,mism=0,none=0,stopMsg='',cool=0;const retry=[],tries={};
   $('pmsg').textContent='경계 가져오는 중… 대상 '+total+'필지';
   async function worker(){
-    while(runningP&&i<todo.length){
-      const r=todo[i++];
+    while(runningP&&(i<todo.length||retry.length)){
+      if(pausing)await pausing;
+      const r=i<todo.length?todo[i++]:retry.shift();
       try{
         const res=await fetchPoly(r,key,dom);
         if(res==='mismatch'){polyFail.push(r.key);mism++}
@@ -954,17 +967,22 @@ async function runPoly(){
         consec=0;
       }catch(e){
         if(e.fatal){runningP=false;stopMsg='중단: '+e.message+' — 인증키에 "2D 데이터 API"가 포함되어 있는지 확인하세요.';break}
-        skipped++;consec++;
-        if(consec>=12){runningP=false;stopMsg='중단: 네트워크 오류가 계속됩니다 ('+e.message+'). 잠시 후 다시 누르세요. 지금까지 결과는 저장되어 있습니다.';break}
+        tries[r.key]=(tries[r.key]||0)+1;consec++;
+        if(tries[r.key]<4)retry.push(r);else{skipped++;done++}
+        if(consec>=6){
+          if(cool>=8){runningP=false;stopMsg='중단: 네트워크 오류가 계속됩니다 ('+e.message+'). 잠시 후 다시 누르세요. 지금까지 결과는 저장되어 있습니다.';break}
+          cool++;savePoly();await pauseCool(m=>{$('pmsg').textContent=m},()=>runningP,cool);consec=0;
+        }
+        await sleep(300);continue;
       }
       done++;
       if(done%20===0){savePoly();buildFeatures()}
       $('pprog').firstElementChild.style.width=(100*done/total)+'%';
       if(runningP)$('pmsg').textContent='경계 가져오는 중… '+done+' / '+total+' (확보 누적 '+Object.keys(polys).length+', 불일치 '+mism+', 미발견 '+none+(skipped?', 재시도 대기 '+skipped:'')+')';
-      await sleep(80);
+      await sleep(200);
     }
   }
-  await Promise.all([worker(),worker(),worker()]);
+  await Promise.all([worker(),worker()]);
   savePoly();buildFeatures();
   const ok=Object.keys(polys).length,left=DATA.filter(r=>geo[r.key]&&!polys[r.key]&&!polyFail.includes(r.key)).length;
   if(stopMsg)$('pmsg').textContent=stopMsg+' (확보 '+ok+' / 남음 '+left+')';
