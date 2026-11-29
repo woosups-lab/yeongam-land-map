@@ -438,17 +438,38 @@ function contigGroups(polys,keys,gapM){
   const segD2=(px,py,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((px-a[0])*dx+(py-a[1])*dy)/l:0;t=t<0?0:t>1?1:t;const x=a[0]+t*dx-px,y=a[1]+t*dy-py;return x*x+y*y};
   const inRing=(px,py,rg)=>{let c=false;for(let i=0,j=rg.length-1;i<rg.length;j=i++){const a=rg[i],b=rg[j];if((a[1]>py)!==(b[1]>py)&&px<(b[0]-a[0])*(py-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
   const t2=tol*tol;
-  function near(A,B){
-    for(const ra of A.rings)for(const rb of B.rings){
-      for(let i=0;i<ra.length;i++){const p=ra[i];
-        if(inRing(p[0],p[1],rb))return true;
-        for(let j=0;j<rb.length-1;j++)if(segD2(p[0],p[1],rb[j],rb[j+1])<=t2)return true}
-      for(let i=0;i<rb.length;i++){const p=rb[i];
-        if(inRing(p[0],p[1],ra))return true;
-        for(let j=0;j<ra.length-1;j++)if(segD2(p[0],p[1],ra[j],ra[j+1])<=t2)return true}
+  // 연접 판정: 꼭지점만 닿은 경우는 제외. 한쪽 경계선이 상대 필지 경계의 "변"과
+  // 거의 나란하게 마주 보는 길이(허용 이격 이내)가 MIN_SHARE 이상일 때만 연접으로 본다.
+  const MIN_SHARE=2;
+  function facing(A,B){
+    let share=0;
+    for(const ra of A.rings)for(let i=0;i<ra.length-1;i++){
+      const a0=ra[i],a1=ra[i+1],ax=a1[0]-a0[0],ay=a1[1]-a0[1],al=Math.hypot(ax,ay);
+      if(al<0.01)continue;
+      const n=Math.max(1,Math.ceil(al)),step=al/n;
+      for(let s=0;s<n;s++){
+        const px=a0[0]+ax*(s+0.5)/n,py=a0[1]+ay*(s+0.5)/n;
+        let ok=false;
+        for(const rb of B.rings){
+          for(let j=0;j<rb.length-1;j++){
+            const b0=rb[j],b1=rb[j+1],bx=b1[0]-b0[0],by=b1[1]-b0[1],bl2=bx*bx+by*by;
+            if(bl2<1e-4)continue;
+            const t=((px-b0[0])*bx+(py-b0[1])*by)/bl2;
+            if(t<=0.001||t>=0.999)continue;           // 수선의 발이 변 안쪽이어야 함(꼭지점 근접 제외)
+            const dx=b0[0]+t*bx-px,dy=b0[1]+t*by-py;
+            if(dx*dx+dy*dy>t2)continue;
+            const cos=Math.abs(ax*bx+ay*by)/(al*Math.sqrt(bl2));
+            if(cos<0.9)continue;                       // 거의 나란한 변끼리만
+            ok=true;break;
+          }
+          if(ok)break;
+        }
+        if(ok){share+=step;if(share>=MIN_SHARE)return true}
+      }
     }
     return false;
   }
+  const near=(A,B)=>facing(A,B)||facing(B,A);
   const par=P.map((_,i)=>i),find=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i};
   for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){
     const a=P[i].b,b=P[j].b;
