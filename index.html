@@ -63,8 +63,8 @@
   #ogroups{padding:6px 10px;border-bottom:1px solid #eee;max-height:84px;overflow:auto;font-size:12px}
   .gchip{display:inline-block;border:1px solid #bbb;border-radius:12px;padding:1px 9px;margin:2px 3px 2px 0;cursor:pointer;background:#fafafa}
   .gchip.on{background:#1a5fb4;color:#fff;border-color:#1a5fb4}
-  #ogrid{flex:1;overflow:auto;padding:8px 10px;display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));gap:6px;align-content:start;min-height:0;overflow-y:scroll}
-  .oc{border:1px solid #ccd;border-radius:5px;padding:7px 9px;cursor:pointer;font-size:14px;line-height:1.35;display:block;background:#fff}
+  #ogrid{flex:1 1 0;min-height:0;overflow-y:scroll;overflow-x:hidden;padding:8px 10px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px}
+  .oc{flex:0 0 calc((100% - (var(--cols,5) - 1)*6px)/var(--cols,5));box-sizing:border-box;min-height:46px;border:1px solid #ccd;border-radius:5px;padding:6px 9px;cursor:pointer;font-size:14px;line-height:1.35;display:block;background:#fff}
   .oc b{display:block;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;font-weight:600;font-size:15px}
   .oc span{display:block;color:#555;font-size:12px;margin-top:2px;white-space:normal}
   .oc.on{background:#dbe8ff;border-color:#1a5fb4}
